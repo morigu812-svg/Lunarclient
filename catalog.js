@@ -102,7 +102,6 @@ Media Player|Headphones|Lunar Radio`.split('\n').map(line=>{const [name,icon,sam
 const themes=['Winter','Classic','Lunar','Sakura','Sunset']
 const icons=['Snowflake','Trees','Moon','Flower2','Sunset']
 const colors=['#8bb6ff','#4fd9b5','#ac8eff','#ff96bc','#fdac55']
-const versions=['26.4','26.3','26.2','1.21.11','1.8.9']
 const profile=()=>({on:['FPS','CPS','Keystrokes','Crosshair','Coordinates','Clock','Zoom','Radio','Rewind'],fav:[],custom:{}})
 const defaults={lang:'ja',theme:0,particles:true,blur:0,shade:15,volume:35,name:'Guest',avatar:0,version:'26.4',news:true,radio:true,profile:0,profiles:['Default','Arena PvP','Hypixel Skyblock','UHC'].map((name,i)=>{let p=profile();if(i)p.on.push(...[[''],['Armor Status','Combo','Ping'],['Skyblock','Item Counter'],['Day Counter','Direction HUD']][i]);return {name,...p}}),worlds:[{name:'Aurora Valley',theme:0},{name:'Cherry Grove',theme:3}],servers:[{name:'Hypixel',theme:2,host:'mc.hypixel.net'},{name:'Lunar Network',theme:1,host:'lunar.gg'}],snapshots:[]}
 

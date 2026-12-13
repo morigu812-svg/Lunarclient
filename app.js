@@ -38,7 +38,7 @@ function home(){
  return `<div class="corner left"><button class="account glass" data-act="account">${avatar()}<span>${esc(S.name)}</span>${I('ChevronDown',16)}</button>${icon('friends','UsersRound',T('フレンド','Friends'),'glass')}</div>
  <div class="corner right">${btn('store','<i class="coin"></i>200','','coins',T('コイン','Coins'))}${icon('themes','Paintbrush',T('テーマを選択','Select Theme'),'glass')}${icon('exit','X',T('終了','Quit'),'glass')}</div>
  <div class="center"><div class="brand">${logo}<h1>LUNAR CLIENT</h1><small class="fanTag">${T('非公式プレイヤー','UNOFFICIAL PLAYER')}</small></div>
- <div class="actions">${btn('live',T('Java 26.4 でプレイ ↗','Play Java 26.4'),'Play','live')}${btn('servers',T('マルチプレイ','Multiplayer'),'Users')}<div class="pair">${btn('worlds',T('HUD プレビュー','HUD preview'),'Monitor')}${btn('java',T('接続方法','How to play'),'CircleHelp')}</div></div></div>
+ <div class="actions">${btn('live',T('Java 26.4 でプレイ','Play Java 26.4'),'Play','live')}${btn('servers',T('サーバー一覧','Server list'),'Users')}<div class="pair">${btn('worlds',T('HUD プレビュー','HUD preview'),'Monitor')}${btn('java',T('接続方法','How to play'),'CircleHelp')}</div></div></div>
  <div class="bottomleft">${S.radio?radioBar():''}<button class="version" data-act="about">Lunar Client ${S.version} <span>(v2.23.36-2650)</span></button></div>
  <nav class="dock">${icon('menu','Menu',T('メニュー','Menu'),'glass')}${icon('mods','Lunar',T('MOD メニュー','Mod Menu')+' · Right Shift','glass')}${icon('settings','Settings',T('設定','Settings'),'glass')}${icon('language','Globe',T('言語','Language'),'glass')}${icon('rewind','Rewind','Rewind','glass')}</nav>
  <div class="bottomright">${S.news?'<div id="news">'+teaser()+'</div>':''}<button class="version" data-act="about">${T('非公式 Web 版','Unofficial web client')} · Not affiliated with Mojang</button></div>`
@@ -100,7 +100,7 @@ function dialog(n){
  case 'store':return box(T('ストア','Store'),row(T('アイコンを試着','Try on an icon'),'<div class="balance"><i class="coin"></i>200</div>')+`<div class="cosmetics">${themes.map((t,j)=>btn('wear:'+j,avatar(j)+t+(S.avatar===j?I('Check',16):''),'',S.avatar===j?'sel':'')).join('')}</div>`+info(T('試着したアイコンはこのブラウザのプロフィールに反映されます。購入やコインの消費はありません。','Icons apply to your browser profile. No purchases or coins are used.'))+done('back',T('完了','Done')),'medium')
  case 'exit':return box(T('Lunar Client を終了','Quit Lunar Client'),info(T('デモを終了してランチャーに戻りますか？','Return to the launcher?'))+'<div class="row">'+btn('back',T('キャンセル','Cancel'))+done('launcher',T('ランチャーに戻る','Return to launcher'),'LogOut')+'</div>')
  case 'versions':return box(T('バージョン選択','Versions'),info(T('デモ内のバージョン表示を変更します。','Changes the version label in the demo.'))+versions.map((v,j)=>action('version:'+j,v,'Box',S.version===v?I('Check'):v==='1.8.9'?'Legacy':'Fabric')).join(''))
- case 'about':return box('Lunar Client 26.4',info(T('非公式のブラウザ版 UI デモです。実機で確認したバージョンは 26.4（v2.23.36-2650）、ローダーは Fabric です。','Unofficial UI demo based on version 26.4 (v2.23.36-2650) with Fabric.'))+info(T('ゲーム操作は、この PC の専用 MOD が開くローカルページで行います。HUD と MOD の設定はプレビュー専用です。','Stream Java Edition 26.4 from your local Lunar Client using the companion mod. HUD and mod settings apply only to the preview.'))+info(T('設定はブラウザ内に保存されます。Lunar Client、Mojang、Microsoft の公式製品ではありません。','Settings stay in this browser. Not affiliated with Lunar Client, Mojang or Microsoft.'))+action('keys',T('キー操作','Controls'),'Keyboard')+action('launcher',T('ランチャーへ','Launcher'),'LayoutDashboard'))
+ case 'about':return box('Lunar Client 26.4',info(T('非公式のブラウザ版 UI デモです。実機で確認したバージョンは 26.4（v2.23.36-2650）、ローダーは Fabric です。','Unofficial UI demo based on version 26.4 (v2.23.36-2650) with Fabric.'))+info(T('このタブで、この PC の Java 版に接続できます。HUD と MOD の設定はプレビュー専用です。','Stream Java Edition 26.4 from your local Lunar Client using the companion mod. HUD and mod settings apply only to the preview.'))+info(T('設定はブラウザ内に保存されます。Lunar Client、Mojang、Microsoft の公式製品ではありません。','Settings stay in this browser. Not affiliated with Lunar Client, Mojang or Microsoft.'))+action('keys',T('キー操作','Controls'),'Keyboard')+action('launcher',T('ランチャーへ','Launcher'),'LayoutDashboard'))
  case 'story':return box('26.4 · Deep Freeze',tile(0,'banner')+info(T('雪の谷にオーロラが広がる Winter テーマ。HUD プレビューでキー入力や FPS を確かめられます。','Explore the Winter theme with a live preview of FPS and keystrokes.'))+done('preview',T('HUD をプレビュー','Preview HUD'),'Play'))
  case 'radio':return box('Lunar Radio',row(I('AudioLines')+'Northern Lights',icon('music',playing?'Pause':'Play',playing?'Pause':'Play'))+row(T('音量','Volume'),range('volume',S.volume,0,100,'%'))+info(T('ブラウザで演奏するオリジナルのアンビエント音楽です。','An original ambient track generated in your browser.')))
  case 'java':return javaHelp()
@@ -223,11 +223,11 @@ document.addEventListener('click',e=>{
  if(!b){if(e.target===$('#overlay'))back();return}
  const a=b.dataset.act,[id,k,q]=a.split(':'),i=+k
  switch(id){
- case 'live':if(playing)music();openPanel('java');return
+ case 'live':if(playing)music();clearPanel();openJavaGame();return
  case 'copyhost':navigator.clipboard?.writeText(S.servers[i].host).then(()=>toast(T('コピーしました','Copied'))).catch(()=>toast(T('アドレスを選択してコピーしてください','Select and copy the address')));return
  case 'back':back();return
  case 'launcher':case 'home':go(id);return
- case 'boot':if(S.version==='26.4'){if(playing)music();openPanel('java');return}go('home');toast('Lunar Client '+S.version+' · Web Demo');return
+ case 'boot':if(S.version==='26.4'){if(playing)music();clearPanel();openJavaGame();return}go('home');toast('Lunar Client '+S.version+' · Web Demo');return
  case 'lang':S.lang=i?'en':'ja';break
  case 'theme':S.theme=i;if(world)world={...world,theme:i};break
  case 'slide':slide=i;$('#news').innerHTML=teaser();return

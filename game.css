@@ -1,0 +1,17 @@
+#gameLocal,#livegame{font:15px/1.5 "Segoe UI","Yu Gothic UI",sans-serif;position:fixed;inset:0;color:#fafbff;background:#0b0e17;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+#gameLocal{background:radial-gradient(ellipse at top,#193350,#0a0d18 70%);text-align:center}
+#gameLocal h1{margin:0;font-size:2rem}#gameLocal h1 span{color:#73e3be}
+#livegame{z-index:9999;gap:0;align-items:stretch;user-select:none}
+#gameLocal button,#livegame button,#livegame a{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;font:600 14px/1.25 "Segoe UI","Yu Gothic UI",sans-serif;color:#fff;background:#292f41;padding:9px 13px;border-radius:7px;cursor:pointer;border:0;min-height:34px;text-decoration:none;white-space:nowrap}
+#livegame a,#gameLocal button,#livegame button.go{background:#1b8558}
+#livegame :is(button,a):hover,#gameLocal button:hover{filter:brightness(1.24)}
+#livegame .top{display:flex;align-items:center;gap:8px;padding:7px 12px;background:#11141f;overflow-x:auto;flex:none}
+#livegame .top strong{white-space:nowrap}#lvMeter{font:13px Consolas,monospace;white-space:nowrap;color:#91e8c3;margin-right:auto}
+#lvView{display:grid;place-items:center;flex:1;position:relative;min-height:0;overflow:hidden;background:black}
+#lvCanvas{position:absolute;outline:none;touch-action:none;max-width:100%;max-height:100%;object-fit:contain;cursor:crosshair}
+#livegame .notice{position:absolute;max-width:min(440px,92vw);max-height:94%;padding:22px;box-sizing:border-box;border-radius:14px;border:1px solid #343b50;background:#191d2a;box-shadow:0 14px 50px #000b;overflow:auto}
+#livegame .notice strong{font-size:1.2rem}#livegame p{color:#c5cddd;line-height:1.65;margin:12px 0 18px}#livegame .notice div{display:flex;flex-wrap:wrap;gap:9px}
+#livegame .hint{padding:5px 10px;color:#cbd4eb;background:#131725;text-align:center;font-size:13px}
+#livegame [hidden]{display:none!important}#livegame:fullscreen .hint,#livegame:fullscreen .top{display:none}#livegame:fullscreen #lvView{height:100%}
+@media(max-width:700px){#livegame .top strong,#lvRate{display:none}#livegame .top{gap:5px;padding:4px}#livegame button{font-size:12px;padding:7px 9px}#livegame .hint{font-size:12px}#lvMeter{font-size:11px}}
+body:has(#livegame) :is(#snow,#scenery,#main,#shade){visibility:hidden}body:has(#livegame) #snow i{animation-play-state:paused}

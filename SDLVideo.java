@@ -48,4 +48,44 @@ public final class SDLVideo {
         if(!valid(w))return;
         SDL_GL_DestroyContext(context);video(13,0,0,"");window=0;
     }
+
+    static int screen(int op){return video(op,0,0,"");}
+    static final java.util.Map<Integer,Integer> attributes=new java.util.HashMap<>();
+    public static SDL_DisplayMode SDL_GetDesktopDisplayMode(int id){return id==1?SDL_DisplayMode.browser():null;}
+    public static SDL_DisplayMode SDL_GetCurrentDisplayMode(int id){return SDL_GetDesktopDisplayMode(id);}
+    public static boolean SDL_GetDisplayBounds(int id,SDL_Rect rect){
+        if(id!=1||rect==null)return false;
+        rect.data.put(0,0).put(1,0).put(2,screen(14)).put(3,screen(15));return true;
+    }
+    public static boolean SDL_GetClosestFullscreenDisplayMode(int id,int w,int h,float hz,boolean high,SDL_DisplayMode out){
+        if(id!=1||out==null||w>screen(14)||h>screen(15))return false;out.update();return true;
+    }
+    public static SDL_DisplayMode SDL_GetWindowFullscreenMode(long w){return valid(w)&&screen(16)!=0?SDL_DisplayMode.browser():null;}
+    public static long SDL_GetWindowFlags(long w){return valid(w)?screen(17):0;}
+    public static boolean SDL_SetWindowFullscreen(long w,boolean full){return valid(w)&&video(18,full?1:0,0,"")!=0;}
+    public static boolean SDL_RestoreWindow(long w){return valid(w)&&SDL_SetWindowFullscreen(w,false)&&SDL_ShowWindow(w);}
+    public static boolean SDL_SetWindowMaximumSize(long w,int x,int y){return valid(w)&&video(19,x,y,"")!=0;}
+    public static boolean SDL_SetWindowMinimumSize(long w,int x,int y){return valid(w)&&video(20,x,y,"")!=0;}
+    public static boolean SDL_SetWindowBordered(long w,boolean border){return valid(w)&&video(21,border?1:0,0,"")!=0;}
+    public static boolean SDL_SetWindowPosition(long w,int x,int y){return valid(w)&&video(22,x,y,"")!=0;}
+    public static boolean SDL_SyncWindow(long w){return valid(w)&&screen(23)!=0;}
+    public static boolean SDL_GL_MakeCurrent(long w,long c){return valid(w)&&context!=0&&context==c&&screen(24)!=0;}
+    public static boolean SDL_GL_SetAttribute(int key,int value){
+        if(key<0||key>27)return false;
+        attributes.put(key,value);return true;
+    }
+    public static boolean SDL_GL_GetAttribute(int key,IntBuffer value){
+        if(value==null)return false;
+        int v=context!=0?video(25,key,0,""):attributes.getOrDefault(key,-1);
+        if(v<0)return false;value.put(value.position(),v);return true;
+    }
+    public static boolean SDL_GL_SetSwapInterval(int n){return context!=0&&video(26,n,0,"")!=0;}
+
+    public static boolean SDL_SetWindowFullscreenMode(long w,SDL_DisplayMode mode){
+        if(!valid(w))return false;
+        // The display exposes only the native desktop mode.
+        return mode==null||mode.w()==screen(14)&&mode.h()==screen(15);
+    }
+    public static boolean SDL_SetWindowMouseGrab(long w,boolean grab){return valid(w)&&video(28,grab?1:0,0,"")!=0;}
+    public static int SDL_GetWindowProperties(long w){return valid(w)?(int)w:0;}
 }

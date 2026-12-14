@@ -229,6 +229,7 @@ async function renderPCM(clip,source){
  el('hear').hidden=false
 }
 async function controlSource(id,key,value){
+ if(key===8){if(value===0x200)perSourceDistance=true;else alError=0xa002;return}
  if(key===1){sources.set(id,{state:0x1011,pitch:1,gain:1,loop:false,offset:0,queue:[],done:0});return}
  if(key===2){clips.delete(id);return}
  const source=sources.get(id)
@@ -243,7 +244,7 @@ async function controlSource(id,key,value){
    halt()
    if(source.state!==0x1013)source.offset=0
    source.state=0x1012
-   if(!ctx||ctx.state!=='running'){
+   if(!deviceActive||!ctx||ctx.state!=='running'){
     if(source.queue.length){source.state=0x1014;alError=0xa004;return}
     try{await renderPCM(clip,source)}catch(e){source.state=0x1014;mark('audio',e.message,-1)}
     break
@@ -273,6 +274,10 @@ async function controlSource(id,key,value){
   case 7:
    if(source.buffer||!clips.has(value)){alError=0xa004;break}
    source.queue.push(value);break
+  case 0x200:
+   if(!perSourceDistance){alError=0xa004;break}
+   if(value!==0&&value!==0xd003&&value!==0xd004){alError=0xa003;break}
+   source.distanceDisabled=!value;moveSound(source);break
   case 0x202:source.relative=!!value;moveSound(source);break
   case 0x1020:source.reference=value;moveSound(source);break
   case 0x1021:source.rolloff=value;moveSound(source);break
@@ -313,14 +318,14 @@ function spatialize(engine,source,panner){
  panner.distanceModel='linear'
  panner.refDistance=source.reference??1
  panner.maxDistance=source.maxDistance??10000
- panner.rolloffFactor=source.rolloff??0
+ panner.rolloffFactor=source.distanceDisabled?0:source.rolloff??0
 }
 function moveSound(source){if(source.node?.panner)spatialize(ctx,source,source.node.panner)}
 function attachInput(canvas){
  const controller=new AbortController(),events=[],down=new Set()
  const on=(target,event,handler)=>target.addEventListener(event,handler,{signal:controller.signal})
  const input={events,down,x:0,y:0,mask:0,mod:0,current:null,detach(){
-  controller.abort();canvas.style.touchAction='';canvas.style.cursor='';canvas.removeAttribute('tabindex')
+  input.editor?.remove();controller.abort();canvas.style.touchAction='';canvas.style.cursor='';canvas.removeAttribute('tabindex')
  }}
  const push=(type,...data)=>{
   if(events.length>=512){
@@ -335,7 +340,9 @@ function attachInput(canvas){
   if(!e.isPrimary)return
   const rect=canvas.getBoundingClientRect()
   if(!rect.width||!rect.height)return
-  const x=(e.clientX-rect.left)*canvas.width/rect.width,y=(e.clientY-rect.top)*canvas.height/rect.height
+  const locked=globalThis.document?.pointerLockElement===canvas
+  const x=locked?input.x+e.movementX:(e.clientX-rect.left)*canvas.width/rect.width
+  const y=locked?input.y+e.movementY:(e.clientY-rect.top)*canvas.height/rect.height
   push(1024,x,y,x-input.x,y-input.y)
   input.x=x;input.y=y
  }
@@ -348,6 +355,13 @@ function attachInput(canvas){
   input.mask=pressed?input.mask|(1<<(button-1)):input.mask&~(1<<(button-1))
   push(pressed?1025:1026,button)
  })
+ on(canvas,'dragover',e=>{if(e.dataTransfer?.types.includes('text/plain'))e.preventDefault()})
+ on(canvas,'drop',e=>{
+  e.preventDefault()
+  const value=e.dataTransfer?.getData('text/plain')
+  if(value)push(0x1001,value.slice(0,4096))
+ })
+ if(globalThis.window)on(window,'resize',()=>push(0x152,1))
  on(canvas,'contextmenu',e=>e.preventDefault())
  on(canvas,'wheel',e=>{e.preventDefault();const k=e.deltaMode===0?.01:1;push(1027,e.deltaX*k,-e.deltaY*k)})
  const specials={ArrowLeft:80,ArrowRight:79,ArrowUp:82,ArrowDown:81,Enter:40,Escape:41,Backspace:42,Tab:43,Space:44,
@@ -370,7 +384,132 @@ function attachInput(canvas){
  return input
 }
 let input
+const vaSettings=new WeakMap()
+function setVertex(op,a,b,c,d,e){
+ const vao=gl.getParameter(gl.VERTEX_ARRAY_BINDING)||gl
+ const config=vaSettings.get(vao)||{buffers:new Map(),attributes:new Map(),divisors:new Map()}
+ vaSettings.set(vao,config)
+ const {buffers,attributes,divisors}=config
+ if(op===1)buffers.set(a,{buffer:b,offset:c,stride:d})
+ if(op===5)divisors.set(a,b)
+ if(op>=2&&op<=4){
+  const entry=attributes.get(a)||{slot:a}
+  if(op===2)entry.slot=b
+  else Object.assign(entry,{integer:op===4,size:b,type:c,normalized:!!d,offset:e})
+  attributes.set(a,entry)
+ }
+ const original=gl.getParameter(gl.ARRAY_BUFFER_BINDING)
+ try{
+  for(const [index,fmt] of attributes){
+   const desc=buffers.get(fmt.slot)
+   if(!desc?.buffer||!fmt.size)continue
+   gl.bindBuffer(gl.ARRAY_BUFFER,getGL(desc.buffer))
+   const offset=desc.offset+fmt.offset
+   if(fmt.integer)gl.vertexAttribIPointer(index,fmt.size,fmt.type,desc.stride,offset)
+   else gl.vertexAttribPointer(index,fmt.size,fmt.type,fmt.normalized,desc.stride,offset)
+   gl.vertexAttribDivisor(index,divisors.get(fmt.slot)||0)
+  }
+ }finally{gl.bindBuffer(gl.ARRAY_BUFFER,original)}
+}
+let interval=0,audioDevice=null,deviceActive=false,perSourceDistance=false
+function binding(key){
+ const value=gl.getParameter(key)
+ if(!value)return 0
+ for(const [handle,obj] of objects)if(obj===value)return handle
+ throw Error('Unmanaged GL object')
+}
 const extensions={
+ async Java_org_lwjgl_opengl_ARBVertexAttribBinding_vertex(lib,...values){setVertex(...values)},
+ async Java_org_lwjgl_opengl_GL33C_pixels(lib,x,y,w,h,fmt,type,dest,n){
+  const out=new Uint8Array(n)
+  gl.readPixels(x,y,w,h,fmt,type,out)
+  for(let i=0;i<n;i++)dest[dest.length-n+i]=out[i]
+ },
+ async Java_org_lwjgl_sdl_SDLMessageBox_show(lib,title,msg){
+  const dialog=document.createElement('dialog')
+  const h=document.createElement('h3'),p=document.createElement('p'),button=document.createElement('button')
+  h.textContent=String(title);p.textContent=String(msg);button.textContent='OK'
+  dialog.append(h,p,button);document.body.append(dialog)
+  try{
+   button.onclick=()=>dialog.close()
+   await new Promise(resolve=>{dialog.onclose=resolve;dialog.showModal()})
+   return 1
+  }finally{dialog.remove()}
+ },
+ async Java_org_lwjgl_sdl_SDLKeyboard_edit(lib,mode,x,y,w,h,cursor){
+  if(!input)return 0
+  if(mode===2){input.editor?.remove();input.editor=null;surface.focus({preventScroll:true});return 1}
+  if(mode===3){if(input.editor){input.editor.value='';input.editor.blur();input.editor.focus()}return 1}
+  if(mode===4)input.rect={x,y,w,h,cursor}
+  if(mode===1&&!input.editor){
+   const edit=document.createElement('input')
+   edit.type='text';edit.autocomplete='off';edit.spellcheck=false
+   edit.setAttribute('aria-label','ゲーム内の文字入力')
+   edit.style.cssText='position:fixed;font-size:16px;z-index:1;min-width:80px'
+   document.body.append(edit);input.editor=edit
+   edit.oncompositionupdate=e=>input.push(770,e.data||'',0,(e.data||'').length)
+   edit.oncompositionend=()=>input.push(770,'',0,0)
+   edit.oninput=e=>{if(!e.isComposing&&edit.value){input.push(771,edit.value);edit.value=''}}
+   edit.onkeydown=e=>{if(e.isComposing)return
+    const k={Enter:[13,40],Escape:[27,41],Backspace:[8,42]}[e.key]
+    if(k){e.preventDefault();input.push(768,...k,0,+e.repeat);input.push(769,...k,0,0)}
+   }
+  }
+  if(input.editor){
+   const r=surface.getBoundingClientRect(),b=input.rect||{x:0,y:0,w:180}
+   input.editor.style.left=r.left+b.x*r.width/surface.width+'px'
+   input.editor.style.top=r.top+b.y*r.height/surface.height+'px'
+   input.editor.style.width=b.w*r.width/surface.width+'px'
+   if(mode===1)input.editor.focus({preventScroll:true})
+  }
+  return 1
+ },
+ async Java_org_lwjgl_openal_ALC10_engine(lib,op){
+  switch(op){
+   case 0:
+    if(!globalThis.AudioContext||!globalThis.OfflineAudioContext)return 0
+    audioDevice=new OfflineAudioContext(1,1,48000)
+    return audioDevice.sampleRate
+   case 1:deviceActive=!!audioDevice;return Number(deviceActive)
+   case 2:deviceActive=false;audioDevice=null;return 1
+   case 3:deviceActive=false;return 1
+   case 4:
+    for(const id of sources.keys())await controlSource(id,3,0)
+    clips.clear();perSourceDistance=false;return 1
+   default:return 0
+  }
+ },
+ async Java_org_lwjgl_opengl_GL_extensions(lib){
+  return !gl||gl.isContextLost()?-1:Number(!!gl.getExtension('EXT_texture_filter_anisotropic'))
+ },
+ async Java_org_lwjgl_opengl_GL33C_download(lib,t,offset,dest,n){
+  const bytes=new Uint8Array(n)
+  gl.getBufferSubData(t,offset,bytes)
+  dest.set(bytes,dest.length-n)
+ },
+ async Java_org_lwjgl_opengl_GL33C_clearValues(lib,key,index,r,g,b,a){gl.clearBufferfv(key,index,new Float32Array([r,g,b,a]))},
+ async Java_org_lwjgl_opengl_GL33C_info(lib,op,id,n){
+  if(op===1)return String(gl.getParameter(id)??'')
+  const message=op===2?gl.getProgramInfoLog(getGL(id)):gl.getShaderInfoLog(getGL(id))
+  return (message||'').slice(0,Math.max(0,n-1))
+ },
+ async Java_org_lwjgl_opengl_GL33C_feature(lib,op,a,b,c,d){
+  switch(op){
+   case 1:return binding(a)
+   case 2:return Number(gl.getParameter(a))
+   case 3:return saveGL(gl.fenceSync(a,b))
+   case 4:gl.deleteSync(getGL(a));objects.delete(a);return 0
+   case 5:return gl.clientWaitSync(getGL(a),b,Math.max(0,Math.min(c,gl.getParameter(gl.MAX_CLIENT_WAIT_TIMEOUT_WEBGL))))
+   case 6:return saveGL(gl.createQuery())
+   case 7:gl.deleteQuery(getGL(a));objects.delete(a);return 0
+   case 8:return Number(gl.getQueryParameter(getGL(a),b))
+   case 9:{
+    const ext=gl.getExtension('EXT_disjoint_timer_query_webgl2')
+    if(!ext?.queryCounterEXT)throw Error('GPU timestamps unavailable')
+    ext.queryCounterEXT(getGL(a),b);return 0
+   }
+  }
+ },
  async Java_org_lwjgl_sdl_SDLEvents_poll(lib,consume){
   if(!input)return 0
   input.current=consume?input.events.shift():input.events[0]
@@ -400,6 +539,7 @@ const extensions={
     if(document.pointerLockElement===surface)document.exitPointerLock();return 1
    case 5:input.x=v;return 1
    case 6:input.y=v;return 1
+   case 7:surface.style.cursor=['auto','default','text','wait','crosshair','progress','nwse-resize','nesw-resize','ew-resize','ns-resize','move','not-allowed','pointer','nw-resize','n-resize','ne-resize','e-resize','se-resize','s-resize','sw-resize','w-resize'][v];return 1
   }
   return 0
  },
@@ -435,7 +575,7 @@ const webBindings={...extensions,
     if(op===1){surface.setAttribute('aria-label',String(title));input=attachInput(surface)}else{input.push(518,a,b);input.push(519,a,b)}
     return 1
    case 2:gl=surface.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true});return gl&&!gl.isContextLost()?1:0
-   case 3:if(!gl||gl.isContextLost())return 0;gl.flush();return 1
+   case 3:if(!gl||gl.isContextLost())return 0;gl.flush();if(interval&&document.visibilityState==="visible")await new Promise(resolve=>requestAnimationFrame(resolve));return 1
    case 4:surface.setAttribute('aria-label',String(title));return 1
    case 6:return surface.width
    case 7:return surface.height
@@ -444,7 +584,36 @@ const webBindings={...extensions,
    case 10:return Math.round(1000*surface.width/Math.max(1,surface.getBoundingClientRect().width))
    case 11:return Math.round(surface.getBoundingClientRect().left)
    case 12:return Math.round(surface.getBoundingClientRect().top)
-   case 13:input?.detach();input=null;return 1
+   case 13:input?.detach();input=null;interval=0;return 1
+   case 14:return Math.round((screen.width||innerWidth)*devicePixelRatio)
+   case 15:return Math.round((screen.height||innerHeight)*devicePixelRatio)
+   case 16:return Number(document.fullscreenElement===surface)
+   case 17:return (document.fullscreenElement===surface?1:0)|(gl?2:0)|(surface.hidden?8:0)|(document.activeElement===surface?512:0)|(devicePixelRatio>1?8192:0)
+   case 18:
+    try{
+     if(a&&document.fullscreenElement!==surface)await surface.requestFullscreen()
+     else if(!a&&document.fullscreenElement===surface)await document.exitFullscreen()
+     return Number((document.fullscreenElement===surface)===!!a)
+    }catch{return 0}
+   case 19:case 20:{
+    if(a<0||b<0)return 0
+    const p=op===19?'max':'min'
+    surface.style[p+'Width']=a?a+'px':'';surface.style[p+'Height']=b?b+'px':'';return 1
+   }
+   case 21:surface.style.border=a?'1px solid currentColor':'none';return 1
+   case 22:
+    if(Math.abs(a)>65536||Math.abs(b)>65536)return 0
+    surface.style.position='fixed';surface.style.left=a+'px';surface.style.top=b+'px';return 1
+   case 23:return Number(surface.isConnected&&surface.getBoundingClientRect().width>0)
+   case 24:return Number(!!gl&&!gl.isContextLost())
+   case 25:{
+    const params=[gl.RED_BITS,gl.GREEN_BITS,gl.BLUE_BITS,gl.ALPHA_BITS,0,0,gl.DEPTH_BITS,gl.STENCIL_BITS]
+    if(params[a])return gl.getParameter(params[a])
+    return ({5:1,13:gl.getParameter(gl.SAMPLE_BUFFERS),14:gl.getParameter(gl.SAMPLES),17:3,18:0,20:4})[a]??-1
+   }
+   case 26:if(a!==0&&a!==1)return 0;interval=a;return 1
+   case 27:await new Promise(done=>setTimeout(done,0));return 1
+   case 28:return extensions.Java_org_lwjgl_sdl_SDLMouse_pointer(lib,4,a)
    default:return 0
   }
  },
@@ -524,13 +693,7 @@ const webBindings={...extensions,
   }
   return 0
  },
- async Java_kazu_CanvasGL_coverage(){
-  const data=new Uint8Array(surface.width*4)
-  gl.readPixels(0,surface.height>>1,surface.width,1,gl.RGBA,gl.UNSIGNED_BYTE,data)
-  let pixels=0
-  for(let i=1;i<data.length;i+=4)if(data[i]>100)pixels++
-  return pixels
- },
+
  async Java_org_lwjgl_openal_AL10_vector(lib,id,key,x,y,z){
   const target=id?sources.get(id):listenerPose
   if(!target){alError=0xa001;return}
@@ -683,7 +846,7 @@ async function boot(pack=null){
   const loader=document.createElement('script')
   loader.src='https://cjrtnc.leaningtech.com/5.0/loader.js'
   await new Promise((yes,no)=>{loader.onload=yes;loader.onerror=()=>no(Error('CheerpJ を読み込めません'));document.head.appendChild(loader)})
-  const [bridge,jopt]=await Promise.all([bin('boot25.jar?v=gl3'),game?bin('jopt-simple-5.0.4.jar'):null])
+  const [bridge,jopt]=await Promise.all([bin('boot25.jar?v=gl4'),game?bin('jopt-simple-5.0.4.jar'):null])
   await cheerpjInit({version:25,natives:{...ioNatives,
    async Java_kazu_Boot_report(lib,key,text,state){let msg=String(text);if(String(key)==='call'){if(msg.includes('brigadier'))msg='Brigadier が必要です';if(msg.includes('MissingRequiredOptionsException'))msg='起動引数の確認まで到達 · 正規認証が必要です'}mark(String(key),msg,state)},
    async Java_kazu_Boot_geometry(lib,data,count){await draw(data,count)},

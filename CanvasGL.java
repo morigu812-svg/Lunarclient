@@ -1,5 +1,6 @@
 package kazu;
 import java.nio.*;
+import static org.lwjgl.opengl.ARBDirectStateAccess.*;
 import static org.lwjgl.sdl.SDLVideo.*;
 import static org.lwjgl.opengl.GL33C.*;
 
@@ -11,25 +12,34 @@ final class CanvasGL {
         if(glGetShaderi(s,0x8b81)==0)throw new IllegalStateException("GLSL ES");
         return s;
     }
-    private static native int coverage();
+    private static int coverage(){
+        try(var frame=org.lwjgl.system.MemoryStack.stackPush()){
+            long p=frame.ncalloc(4,768,4);
+            glReadPixels(0,50,768,1,0x1908,0x1401,p);
+            int result=0;
+            for(int i=0;i<768;i++)if((org.lwjgl.system.MemoryUtil.memGetByte(p+i*4+1)&255)>100)result++;
+            return result;
+        }
+    }
     static void draw(ByteBuffer vertices,int count,int indices,boolean quads){
+        if(!org.lwjgl.sdl.SDLInit.SDL_Init(0x4020))throw new IllegalStateException("SDL initialization");
         long win=SDL_CreateWindow("Java 26.4 · MeshData",768,100,2L);
         if(win==0)throw new IllegalStateException("SDL canvas");
         try {
             if(SDL_GL_CreateContext(win)==0)throw new IllegalStateException("WebGL 2");
+            if(!SDL_GL_MakeCurrent(win,SDL_GL_GetCurrentContext()))throw new IllegalStateException("GL context");
             IntBuffer w=IntBuffer.allocate(1),h=IntBuffer.allocate(1);
             if(!SDL_GetWindowSizeInPixels(win,w,h))throw new IllegalStateException("SDL size");
             int vao=glGenVertexArrays();glBindVertexArray(vao);
             glViewport(0,0,w.get(0),h.get(0));
             glEnable(0x0c11);glScissor(0,0,w.get(0),h.get(0));glClearDepth(1);
-            int target=glGenFramebuffers(),color=glGenTextures();
+            int target=glCreateFramebuffers(),color=glGenTextures();
             glBindTexture(0x0de1,color);
             glTexImage2D(0x0de1,0,0x8058,w.get(0),h.get(0),0,0x1908,0x1401,null);
             glBindFramebuffer(0x8d40,target);
-            glFramebufferTexture2D(0x8d40,0x8ce0,0x0de1,color,0);
+            glNamedFramebufferTexture(target,0x8ce0,color,0);
             glDrawBuffers(new int[]{0x8ce0});
-            glClearColor(.05f,.09f,.16f,1f);
-            glClear(0x4000);
+            glClearBufferfv(0x1800,0,new float[]{.05f,.09f,.16f,1f});
             int vs=shader(0x8b31,"layout(location=0) in vec3 p; layout(location=1) in vec4 tint; out vec4 col; void main(){gl_Position=vec4(p,1.);col=tint;}");
             int fs=shader(0x8b30,"in vec4 col; out vec4 outCol; void main(){outCol=col;}");
             int program=glCreateProgram();
@@ -37,9 +47,11 @@ final class CanvasGL {
             glLinkProgram(program);
             if(glGetProgrami(program,0x8b82)==0)throw new IllegalStateException("GL program");
             glUseProgram(program);
-            int vbo=glGenBuffers();
+            int vbo=glCreateBuffers();
             glBindBuffer(0x8892,vbo);
-            glBufferData(0x8892,vertices,0x88e4);
+            glNamedBufferData(vbo,(long)vertices.remaining(),0x88e4);
+            glMapNamedBufferRange(vbo,0,vertices.remaining(),2).put(vertices.duplicate());
+            if(!glUnmapNamedBuffer(vbo))throw new IllegalStateException("GL upload");
             glEnableVertexAttribArray(0);glEnableVertexAttribArray(1);
             glVertexAttribPointer(0,3,0x1406,false,16,0);
             glVertexAttribPointer(1,4,0x1401,true,16,12);
@@ -62,6 +74,8 @@ final class CanvasGL {
             if(pixels<w.get(0)*.45||pixels>w.get(0)*.9)throw new IllegalStateException("GL readback: "+pixels);
             glDeleteBuffers(vbo);glUseProgram(0);glDeleteProgram(program);glDeleteShader(vs);glDeleteShader(fs);
             Boot.report("gpu","SDL → WebGL 2 · "+count+" 頂点",1);
-        }finally{SDL_DestroyWindow(win);}
+        }finally{SDL_DestroyWindow(win);org.lwjgl.sdl.SDLInit.SDL_Quit();}
     }
 }
+
+

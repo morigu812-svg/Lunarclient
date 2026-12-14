@@ -14,4 +14,6 @@ public final class SDL_Event {
     public SDL_TextInputEvent text(){return new SDL_TextInputEvent(this);}
     public SDL_TextEditingEvent edit(){return new SDL_TextEditingEvent(this);}
 
+    public SDL_DisplayEvent display(){return new SDL_DisplayEvent();}
+    public SDL_DropEvent drop(){return new SDL_DropEvent(text);}
 }

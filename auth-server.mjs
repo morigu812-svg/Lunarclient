@@ -56,6 +56,7 @@ export function buildServer(env=process.env,request=fetch){
     if(req.method!=='GET'&&req.method!=='HEAD'||!assets.has(key))return end(404)
     return end(200,await readFile(new URL(key,import.meta.url)),types[key.split('.').pop()])
    }
+   if(!enabled&&path==='/auth/status'&&req.method==='GET')return end(200,JSON.stringify({enabled:false}),'application/json')
    if(!enabled)return end(503)
    if(req.headers.host!==new URL(config.origin).host)return end(403)
    const now=Date.now()
@@ -91,4 +92,4 @@ export function buildServer(env=process.env,request=fetch){
   }catch{end(500)}
  })
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)buildServer().listen(Number(process.env.PORT||8080))
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)buildServer().listen(Number(process.env.PORT||8080),'0.0.0.0')

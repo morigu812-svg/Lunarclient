@@ -24,7 +24,7 @@ for(const mode of ['disabled','cancel','reject','no-license','ok']){
   });req.on('error',reject);req.end()
  })
  assert.equal((await call('/auth-server.mjs')).status,404)
- if(mode==='disabled'){assert.equal((await call('/auth/login','POST')).status,503);continue}
+ if(mode==='disabled'){assert.equal(JSON.parse((await call('/auth/status')).data).enabled,false);assert.equal((await call('/auth/login','POST')).status,503);continue}
  assert.equal((await call('/auth/login','POST','https://other.example')).status,403)
  const url=new URL((await call('/auth/login','POST')).location)
  challenge=url.searchParams.get('code_challenge')

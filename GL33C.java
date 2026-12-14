@@ -108,4 +108,93 @@ public final class GL33C {
     public static void glBufferSubData(int target,long offset,ByteBuffer data){
         bytes(3,target,Math.toIntExact(offset),0,0,0,0,0,0,copy(data),data.remaining());
     }
+
+    private static native double feature(int op,int a,int b,int c,int d);
+    private static native String info(int kind,int handle,int max);
+    private static native void download(int target,int offset,byte[] dest,int size);
+    private static native void clearValues(int key,int index,float a,float b,float c,float d);
+    public static int bound(int key){return (int)feature(1,key,0,0,0);}
+    public static void glClearBufferfv(int key,int index,float[] v){
+        if(v.length==0)throw new IllegalArgumentException();
+        clearValues(key,index,v[0],v.length>1?v[1]:0,v.length>2?v[2]:0,v.length>3?v[3]:0);
+    }
+    public static float glGetFloat(int key){return (float)feature(2,key,0,0,0);}
+    public static long glGetInteger64(int key){return (long)feature(2,key,0,0,0);}
+    public static String glGetString(int key){return info(1,key,0);}
+    public static String glGetProgramInfoLog(int p,int max){return info(2,p,max);}
+    public static String glGetShaderInfoLog(int p,int max){return info(3,p,max);}
+    public static long glFenceSync(int cond,int flags){return (int)feature(3,cond,flags,0,0);}
+    public static void glDeleteSync(long id){feature(4,(int)id,0,0,0);}
+    public static int glClientWaitSync(long id,int flags,long timeout){return (int)feature(5,(int)id,flags,(int)Math.min(Integer.MAX_VALUE,timeout),0);}
+    public static void glGenQueries(int[] ids){for(int i=0;i<ids.length;i++)ids[i]=(int)feature(6,0,0,0,0);}
+    public static void glDeleteQueries(int[] ids){for(int id:ids)feature(7,id,0,0,0);}
+    public static int glGetQueryObjecti(int id,int key){return (int)feature(8,id,key,0,0);}
+    public static long glGetQueryObjectui64(int id,int key){return (long)feature(8,id,key,0,0);}
+    public static void glQueryCounter(int id,int key){feature(9,id,key,0,0);}
+    private record Range(int offset,int flags,long address,int size){}
+    private static final java.util.Map<Integer,Range> ranges=new java.util.HashMap<>();
+    private static int buffer(int target){
+        int key=switch(target){
+            case 0x8892->0x8894;case 0x8893->0x8895;case 0x8f36,0x8f37->target;
+            case 0x88eb->0x88ed;case 0x88ec->0x88ef;case 0x8a11->0x8a28;
+            default->throw new UnsupportedOperationException("buffer target");
+        };
+        int id=bound(key);if(id==0)throw new IllegalStateException("buffer not bound");return id;
+    }
+    public static long nglMapBufferRange(int target,long offset,long length,int access){
+        int id=buffer(target),size=Math.toIntExact(length),start=Math.toIntExact(offset);
+        if(start<0||size<=0||ranges.containsKey(id)||(access&3)==0)throw new IllegalArgumentException("map range");
+        if((access&0xc0)!=0)throw new UnsupportedOperationException("persistent mapping");
+        long address=org.lwjgl.system.MemoryUtil.nmemAlloc(size);
+        try{
+            if((access&1)!=0){
+                byte[] data=new byte[size];download(target,start,data,size);
+                org.lwjgl.system.MemoryUtil.memByteBuffer(address,size).put(data);
+            }
+            ranges.put(id,new Range(start,access,address,size));return address;
+        }catch(Throwable e){org.lwjgl.system.MemoryUtil.nmemFree(address);throw e;}
+    }
+    public static ByteBuffer glMapBufferRange(int target,long offset,long length,int access){
+        return org.lwjgl.system.MemoryUtil.memByteBuffer(nglMapBufferRange(target,offset,length,access),Math.toIntExact(length));
+    }
+    public static void glFlushMappedBufferRange(int target,long offset,long length){
+        Range r=ranges.get(buffer(target));
+        if(r==null||(r.flags&2)==0||offset<0||length<0||offset>r.size-length)throw new IllegalArgumentException("flush range");
+        glBufferSubData(target,r.offset+offset,org.lwjgl.system.MemoryUtil.memByteBuffer(r.address+offset,(int)length));
+    }
+    public static boolean glUnmapBuffer(int target){
+        int id=buffer(target);Range r=ranges.get(id);if(r==null)return false;
+        try{if((r.flags&0x12)==2)glFlushMappedBufferRange(target,0,r.size);return true;}
+        finally{ranges.remove(id);org.lwjgl.system.MemoryUtil.nmemFree(r.address);}
+    }
+    public static void nglShaderSource(int shader,int count,long strings,long lengths){
+        var text=new StringBuilder();
+        for(int i=0;i<count;i++){
+            long addr=org.lwjgl.system.MemoryUtil.memGetAddress(strings+i*8L);
+            int n=lengths==0?-1:org.lwjgl.system.MemoryUtil.memGetInt(lengths+i*4L);
+            text.append(n<0?org.lwjgl.system.MemoryUtil.memUTF8(addr):java.nio.charset.StandardCharsets.UTF_8.decode(org.lwjgl.system.MemoryUtil.memByteBuffer(addr,n)).toString());
+        }
+        glShaderSource(shader,text);
+    }
+    public static void nglMultiDrawArrays(int mode,long offsets,long counts,int n){
+        for(int i=0;i<n;i++)glDrawArrays(mode,org.lwjgl.system.MemoryUtil.memGetInt(offsets+i*4L),org.lwjgl.system.MemoryUtil.memGetInt(counts+i*4L));
+    }
+    public static void nglMultiDrawElementsBaseVertex(int mode,long counts,int type,long indices,int n,long bases){
+        for(int i=0;i<n;i++)glDrawElementsInstancedBaseVertex(mode,org.lwjgl.system.MemoryUtil.memGetInt(counts+i*4L),type,
+            org.lwjgl.system.MemoryUtil.memGetAddress(indices+i*8L),1,org.lwjgl.system.MemoryUtil.memGetInt(bases+i*4L));
+    }
+
+
+    private static native void pixels(int x,int y,int w,int h,int fmt,int type,byte[] dest,int n);
+    public static void glReadPixels(int x,int y,int w,int h,int format,int type,long addr){
+        if(type!=0x1401||format!=0x1908)throw new UnsupportedOperationException("RGBA8 readback only");
+        int n=Math.multiplyExact(Math.multiplyExact(w,h),4);
+        byte[] dest=new byte[n];pixels(x,y,w,h,format,type,dest,n);
+        org.lwjgl.system.MemoryUtil.memByteBuffer(addr,n).put(dest);
+    }
+    public static void glTexSubImage2D(int target,int level,int x,int y,int w,int h,int format,int type,long addr){
+        if(type!=0x1401||format!=0x1908)throw new UnsupportedOperationException("RGBA8 upload only");
+        int n=Math.multiplyExact(Math.multiplyExact(w,h),4);
+        glTexSubImage2D(target,level,x,y,w,h,format,type,org.lwjgl.system.MemoryUtil.memByteBuffer(addr,n));
+    }
 }

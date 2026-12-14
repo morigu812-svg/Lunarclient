@@ -1,5 +1,6 @@
 package kazu;
 import java.nio.*;
+import static org.lwjgl.openal.ALC10.*;
 import javax.sound.sampled.AudioFormat;
 import com.mojang.blaze3d.vertex.*;
 import com.mojang.blaze3d.audio.*;
@@ -46,6 +47,19 @@ public final class GameIO {
         return field.getInt(c);
     }
     public static void play(float[] samples,int rate) throws Exception {
+        long device=alcOpenDevice((CharSequence)null);
+        if(device==0)throw new IllegalStateException("Web Audio unavailable");
+        long context=alcCreateContext(device,(IntBuffer)null);
+        try{
+            if(context==0||!alcMakeContextCurrent(context))throw new IllegalStateException("Web Audio context");
+            org.lwjgl.openal.AL.createCapabilities(org.lwjgl.openal.ALC.createCapabilities(device));
+            playBuffer(samples,rate);
+        }finally{
+            if(context!=0)alcDestroyContext(context);
+            alcCloseDevice(device);
+        }
+    }
+    static void playBuffer(float[] samples,int rate) throws Exception {
         var create=Channel.class.getDeclaredMethod("create");
         create.setAccessible(true);
         var channel=(Channel)create.invoke(null);
@@ -68,4 +82,5 @@ public final class GameIO {
         }
     }
 }
+
 

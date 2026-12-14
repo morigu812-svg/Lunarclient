@@ -46,4 +46,7 @@ public final class AL10 {
             samples[i]=bytes==2?input.getShort()/32768f:((input.get()&255)-128)/128f;
         upload(id,samples,samples.length/channels,channels,rate);
     }
+
+    public static void alEnable(int key){control(0,8,key);}
+
 }

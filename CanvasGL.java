@@ -19,7 +19,15 @@ final class CanvasGL {
             if(SDL_GL_CreateContext(win)==0)throw new IllegalStateException("WebGL 2");
             IntBuffer w=IntBuffer.allocate(1),h=IntBuffer.allocate(1);
             if(!SDL_GetWindowSizeInPixels(win,w,h))throw new IllegalStateException("SDL size");
+            int vao=glGenVertexArrays();glBindVertexArray(vao);
             glViewport(0,0,w.get(0),h.get(0));
+            glEnable(0x0c11);glScissor(0,0,w.get(0),h.get(0));glClearDepth(1);
+            int target=glGenFramebuffers(),color=glGenTextures();
+            glBindTexture(0x0de1,color);
+            glTexImage2D(0x0de1,0,0x8058,w.get(0),h.get(0),0,0x1908,0x1401,null);
+            glBindFramebuffer(0x8d40,target);
+            glFramebufferTexture2D(0x8d40,0x8ce0,0x0de1,color,0);
+            glDrawBuffers(new int[]{0x8ce0});
             glClearColor(.05f,.09f,.16f,1f);
             glClear(0x4000);
             int vs=shader(0x8b31,"layout(location=0) in vec3 p; layout(location=1) in vec4 tint; out vec4 col; void main(){gl_Position=vec4(p,1.);col=tint;}");
@@ -44,6 +52,11 @@ final class CanvasGL {
                 glDrawElements(4,indices,0x1405,0);
                 glDeleteBuffers(ibo);
             }else glDrawArrays(4,0,count);
+            glBindFramebuffer(0x8ca9,0);
+            glBlitFramebuffer(0,0,w.get(0),h.get(0),0,0,w.get(0),h.get(0),0x4000,0x2600);
+            glBindFramebuffer(0x8d40,0);
+            glDeleteFramebuffers(target);glDeleteTextures(color);
+            glBindVertexArray(0);glDeleteVertexArrays(vao);
             if(!SDL_GL_SwapWindow(win)||glGetError()!=0)throw new IllegalStateException("GL draw");
             int pixels=coverage();
             if(pixels<w.get(0)*.45||pixels>w.get(0)*.9)throw new IllegalStateException("GL readback: "+pixels);

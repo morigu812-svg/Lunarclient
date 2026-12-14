@@ -1,0 +1,41 @@
+const fs=require('fs'),assert=require('node:assert/strict')
+const s=fs.readFileSync(__dirname+'/java25.html','utf8').split('let samples,rate,ctx')[1].split('async function draw(')[0]
+const canvas=new EventTarget()
+canvas.style={}
+canvas.width=800;canvas.height=400
+canvas.getBoundingClientRect=()=>({width:400,height:200,left:10,top:20})
+canvas.focus=()=>{};canvas.setPointerCapture=()=>{};canvas.removeAttribute=()=>{}
+const runtime=new Function('let samples,rate,ctx;'+s+';return {connect:c=>input=attachInput(c),ioNatives,controlSource,sources,clips}')()
+;(async()=>{
+ const i=runtime.connect(canvas)
+ function fire(name,args){canvas.dispatchEvent(Object.assign(new Event(name),args))}
+ const call=(key,...args)=>runtime.ioNatives['Java_org_lwjgl_sdl_'+key](null,...args)
+ fire('pointerdown',{clientX:80,clientY:50,button:0,pointerId:42,isPrimary:true})
+ assert.equal(await call('SDLEvents_poll',true),1024)
+ assert.equal(await call('SDLEvents_read',0),140)
+ assert.equal(await call('SDLEvents_read',1),60)
+ assert.equal(await call('SDLEvents_poll',false),1025)
+ assert.equal(await call('SDLEvents_poll',true),1025)
+ assert.equal(await call('SDLMouse_pointer',2),1)
+ fire('pointerup',{clientX:80,clientY:50,button:0,pointerId:42,isPrimary:true})
+ assert.equal(await call('SDLMouse_pointer',2),0)
+ await call('SDLEvents_flush',1024,1026)
+ fire('keydown',{code:'KeyW',key:'w',repeat:false})
+ assert.equal(await call('SDLKeyboard_state',-2),26)
+ assert.equal(await call('SDLEvents_poll',true),768)
+ assert.equal(await call('SDLEvents_read',0),119)
+ assert.equal(await call('SDLEvents_poll',true),771)
+ assert.equal(await call('SDLEvents_text'),'w')
+ fire('blur',{})
+ assert.equal(await call('SDLKeyboard_state',-2),0)
+ i.detach()
+ const q=k=>runtime.ioNatives.Java_org_lwjgl_openal_AL10_query(null,3,k)
+ runtime.clips.set(17,{});runtime.clips.set(22,{})
+ for(const [key,v] of [[1,0],[7,17],[7,22]])await runtime.controlSource(3,key,v)
+ assert.equal(await q(0x1015),2);assert.equal(await q(0x1016),0)
+ await runtime.controlSource(3,6,0)
+ assert.equal(await q(0x1016),2);assert.equal(await q(-1),17);assert.equal(await q(-1),22)
+ assert.equal(await q(0x1015),0)
+ console.log('pointer, keyboard, focus, SDL poll/flush and AL buffer queue passed')
+})()
+

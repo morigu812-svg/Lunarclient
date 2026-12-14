@@ -33,9 +33,15 @@ summary{cursor:pointer;min-height:48px;padding:12px 0;color:#b5eadf}button:disab
 <header><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M22 2A14 14 0 1 0 30 22Q20 26 15 17T22 2M23 5L25 10L30 12L25 14L23 19L21 14L16 12L21 10Z"/></svg> JAVA EDITION · 26.4</header>
 <h1>26.4 の ZIP を読み込む</h1>
 <p>iPad の「ファイル」で Minecraft-26.4-iPad-Full.zip を選んでください。解凍は不要です。以前の ZIP も使えます。</p>
-<aside style="margin-top:16px"><strong>現在は起動テストまでです</strong><p>本体の描画・音声クラスで波形と確認音を生成し、起動処理を調べます。Microsoft ログインとゲーム全体の描画・操作には未対応です。</p></aside>
+<aside style="margin-top:16px"><strong>現在は起動テストまでです</strong><p>本体の描画・音声クラスで波形と確認音を生成し、起動処理を調べます。ゲーム全体の描画・操作には未対応です。</p></aside>
 <a href="region.html">ゲストで保存済みの地形を編集（元データは変更しません） →</a>
 <section>
+<div id="identity" hidden>
+<p id="account"></p>
+<form method="post" action="/auth/login" id="identityForm"><button id="identityButton" type="submit">Microsoft で所有権を確認</button></form>
+<small>認証は ZIP 選択前に行ってください。ゲームには認証情報を渡しません。</small>
+</div>
+<small id="noAuth">このサイトでは Microsoft ログインは無効です。</small>
 <div id="drop"><label id="packLabel">ZIP を選んでテスト<input type="file" id="pack" accept=".zip,application/zip" aria-label="ZIP を選んでテスト"></label>
 <progress id="meter" aria-label="照合済みファイル数" hidden value="0" max="17"></progress>
 <small id="packName">26.4.jar ＋ ライブラリ 54 件（旧版は 16 件）</small></div>
@@ -144,6 +150,18 @@ async function readPack(file,notify=()=>{}){
 const el=id=>document.getElementById(id)
 const mark=(id,value,state=0)=>{const node=el(id);node.textContent=value;node.dataset.state=state>0?'ok':state<0?'error':''}
 const allowed={"netty-transport-4.2.19.Final.jar":["d82d4e200456b8c5d8a1647a3724603f80616e5b35b9ada6e7a20d048f175075",552273],"authlib-13.0.85.jar":["2f1ea4749c4ac87004d4c25abcb7e77bb96757c9c2c3f3e6b7da42e5b65578f1",187070],"log4j-api-2.26.0.jar":["820de7bbaf430eaf2e3e5ccb92f23e2085797c5ac4d4f7fc6c8b660fbefa1dbc",351126],"guava-33.8.0-jre.jar":["97b79ec3f2c0a6313a0c2df51ce1abdf8907e6531803467b81efcaaf99b35161",3070217],"netty-codec-base-4.2.19.Final.jar":["5702c8097cc81e939dd12e5b39ac2e81f83737c320f6f4d88553577842f9ceb6",155753],"datafixerupper-11.0.22.jar":["64f8da47cad7238108239785eaf15368db9e621ce78b2add3eb0a9adb7cd101e",763614],"joml-1.10.9.jar":["feca4db853371704338621c120acc5cc32300d8af635fa42414b6213301e216b",814581],"commons-lang3-3.22.0.jar":["2ea88052c8662bf51874f4159467ba24b040b22dfd54d2596e11936896c76192",764703],"netty-common-4.2.19.Final.jar":["22fa74761f6e35c8c88972f35cf65664566b922dd73d3424528e97c34278fa79",904505],"logging-1.7.12.jar":["3c7ac9742fa98c773275379eb1046c048b5d2ee989152a8c69e7ba696c3f8538",19540],"netty-buffer-4.2.19.Final.jar":["863f09b46cfe7d83872c9499086b9681cd9878c30a319d9f1f3a681bbfb0b12f",378371],"slf4j-api-2.0.20.jar":["7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439",70255],"fastutil-8.5.19.jar":["c767a6bdcb7cb52fe1315ca1f4891389a75e63b2a15a6629865d7740dd3a8cf2",23977871],"gson-2.15.0.jar":["96d3dd843dc2911de01cdabcd50064cb9e860353102a0a78c96fd833d396fc7d",316396],"failureaccess-1.0.3.jar":["cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb",10763],"brigadier-1.3.11.jar":["9d09cf4819de83dfcd38bcb212d5f2227131791cef3abbfca3321d6fb2b9a64d",80151]}
+async function identityStatus(){
+ try{
+  const r=await fetch('/auth/status',{cache:'no-store',redirect:'error',credentials:'same-origin'})
+  if(!r.ok||!r.headers.get('content-type')?.startsWith('application/json'))return
+  const state=await r.json()
+  if(state.enabled!==true)return
+  el('noAuth').hidden=true;el('identity').hidden=false
+  el('account').textContent=state.name?'Java 版の所有権を確認しました · '+state.name:state.failed?'認証または Java 版の所有権を確認できませんでした。':'Microsoft で Java 版の所有権を確認できます。'
+  if(state.name){el('identityForm').action='/auth/logout';el('identityButton').textContent='このサイトからログアウト'}
+ }catch{}
+}
+identityStatus()
 const chosen=new Map()
 function list(){
  el("names").replaceChildren()
@@ -211,7 +229,7 @@ async function renderPCM(clip,source){
  el('hear').hidden=false
 }
 async function controlSource(id,key,value){
- if(key===1){sources.set(id,{state:0x1011,pitch:1,gain:1,loop:false,offset:0});return}
+ if(key===1){sources.set(id,{state:0x1011,pitch:1,gain:1,loop:false,offset:0,queue:[],done:0});return}
  if(key===2){clips.delete(id);return}
  const source=sources.get(id)
  if(!source){alError=0xa001;return}
@@ -219,18 +237,29 @@ async function controlSource(id,key,value){
  switch(key){
   case 3:halt();sources.delete(id);break
   case 4:{
-   const clip=clips.get(source.buffer)
+   if(source.queue.length&&source.state===0x1014&&source.done===source.queue.length)source.done=0
+   const clip=clips.get(source.queue.length?source.queue[source.done]:source.buffer)
    if(!clip){alError=0xa004;return}
    halt()
    if(source.state!==0x1013)source.offset=0
    source.state=0x1012
    if(!ctx||ctx.state!=='running'){
+    if(source.queue.length){source.state=0x1014;alError=0xa004;return}
     try{await renderPCM(clip,source)}catch(e){source.state=0x1014;mark('audio',e.message,-1)}
     break
    }
    source.node=audioGraph(ctx,clip,source)
+   if(source.queue.length)source.node.player.loop=false
    source.started=ctx.currentTime
-   source.node.player.onended=()=>{source.state=0x1014;source.node=null}
+   source.node.player.onended=()=>{
+    source.node=null;source.offset=0
+    if(source.queue.length){
+     source.done++
+     if(source.loop&&source.done===source.queue.length)source.done=0
+     if(source.done<source.queue.length){void controlSource(id,4,0);return}
+    }
+    source.state=0x1014
+   }
    source.node.player.start(0,source.offset%source.node.player.buffer.duration)
    break
   }
@@ -240,12 +269,17 @@ async function controlSource(id,key,value){
     halt();source.state=0x1013
    }
    break
-  case 6:halt();source.offset=0;source.state=0x1014;break
+  case 6:halt();source.offset=0;source.done=source.queue.length;source.state=0x1014;break
+  case 7:
+   if(source.buffer||!clips.has(value)){alError=0xa004;break}
+   source.queue.push(value);break
   case 0x202:source.relative=!!value;moveSound(source);break
   case 0x1020:source.reference=value;moveSound(source);break
   case 0x1021:source.rolloff=value;moveSound(source);break
   case 0x1023:source.maxDistance=value;moveSound(source);break
-  case 0x1009:source.buffer=value;break
+  case 0x1009:
+   if(source.state===0x1012||source.state===0x1013){alError=0xa004;break}
+   source.buffer=value;source.queue=[];source.done=0;break
   case 0x100a:source.gain=value;if(source.node)source.node.volume.gain.value=value;break
   case 0x1003:
    if(source.node){
@@ -254,7 +288,7 @@ async function controlSource(id,key,value){
     source.node.player.playbackRate.value=value
    }
    source.pitch=value;break
-  case 0x1007:source.loop=!!value;if(source.node)source.node.player.loop=source.loop;break
+  case 0x1007:source.loop=!!value;if(source.node&&!source.queue.length)source.node.player.loop=source.loop;break
   default:alError=0xa002
  }
 }
@@ -282,13 +316,123 @@ function spatialize(engine,source,panner){
  panner.rolloffFactor=source.rolloff??0
 }
 function moveSound(source){if(source.node?.panner)spatialize(ctx,source,source.node.panner)}
-const webBindings={
+function attachInput(canvas){
+ const controller=new AbortController(),events=[],down=new Set()
+ const on=(target,event,handler)=>target.addEventListener(event,handler,{signal:controller.signal})
+ const input={events,down,x:0,y:0,mask:0,mod:0,current:null,detach(){
+  controller.abort();canvas.style.touchAction='';canvas.style.cursor='';canvas.removeAttribute('tabindex')
+ }}
+ const push=(type,...data)=>{
+  if(events.length>=512){
+   const i=events.findIndex(e=>e.type===1024)
+   events.splice(i<0?0:i,1)
+  }
+  events.push({type,data})
+ }
+ input.push=push
+ canvas.tabIndex=0;canvas.style.touchAction='none'
+ const move=e=>{
+  if(!e.isPrimary)return
+  const rect=canvas.getBoundingClientRect()
+  if(!rect.width||!rect.height)return
+  const x=(e.clientX-rect.left)*canvas.width/rect.width,y=(e.clientY-rect.top)*canvas.height/rect.height
+  push(1024,x,y,x-input.x,y-input.y)
+  input.x=x;input.y=y
+ }
+ on(canvas,'pointermove',move)
+ for(const kind of ['pointerdown','pointerup','pointercancel'])on(canvas,kind,e=>{
+  if(!e.isPrimary)return
+  move(e)
+  const pressed=kind==='pointerdown',button=Math.max(e.button+1,1)
+  if(pressed){canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId)}
+  input.mask=pressed?input.mask|(1<<(button-1)):input.mask&~(1<<(button-1))
+  push(pressed?1025:1026,button)
+ })
+ on(canvas,'contextmenu',e=>e.preventDefault())
+ on(canvas,'wheel',e=>{e.preventDefault();const k=e.deltaMode===0?.01:1;push(1027,e.deltaX*k,-e.deltaY*k)})
+ const specials={ArrowLeft:80,ArrowRight:79,ArrowUp:82,ArrowDown:81,Enter:40,Escape:41,Backspace:42,Tab:43,Space:44,
+  ControlLeft:224,ShiftLeft:225,AltLeft:226,ControlRight:228,ShiftRight:229,AltRight:230}
+ for(const kind of ['keydown','keyup'])on(canvas,kind,e=>{
+  if(e.metaKey||e.code==='Tab')return
+  const scan=specials[e.code]||(/^Key[A-Z]$/.test(e.code)?e.code.charCodeAt(3)-61:/^Digit[0-9]$/.test(e.code)?29+(+e.code[5]||10):0)
+  if(!scan)return
+  e.preventDefault()
+  const pressed=kind==='keydown'
+  if(pressed)down.add(scan);else down.delete(scan)
+  input.mod=(e.shiftKey?1:0)|(e.ctrlKey?64:0)|(e.altKey?256:0)
+  const key=({40:13,41:27,42:8})[scan]??(e.key.length===1?e.key.toLowerCase().codePointAt(0):0x40000000|scan)
+  push(pressed?768:769,key,scan,input.mod,+e.repeat)
+  if(pressed&&e.key.length===1&&!e.ctrlKey&&!e.altKey&&!e.isComposing)push(771,e.key)
+ })
+ on(canvas,'compositionend',e=>{if(e.data)push(771,e.data)})
+ on(canvas,'focus',()=>push(526))
+ on(canvas,'blur',()=>{down.clear();input.mask=0;input.mod=0;push(527)})
+ return input
+}
+let input
+const extensions={
+ async Java_org_lwjgl_sdl_SDLEvents_poll(lib,consume){
+  if(!input)return 0
+  input.current=consume?input.events.shift():input.events[0]
+  return input.current?.type||0
+ },
+ async Java_org_lwjgl_sdl_SDLEvents_read(lib,i){return Number(input.current?.data[i])||0},
+ async Java_org_lwjgl_sdl_SDLEvents_text(){return input.current?.data[0]||''},
+ async Java_org_lwjgl_sdl_SDLEvents_flush(lib,min,max){
+  if(!input)return
+  for(let i=input.events.length-1;i>=0;i--)if(input.events[i].type>=min&&input.events[i].type<=max)input.events.splice(i,1)
+ },
+ async Java_org_lwjgl_sdl_SDLKeyboard_state(lib,key){
+  if(!input)return 0
+  if(key===-1)return input.mod
+  let n=512
+  for(const scan of input.down)if(scan>-2-key&&scan<n)n=scan
+  return n===512?0:n
+ },
+ async Java_org_lwjgl_sdl_SDLMouse_pointer(lib,k,v){
+  if(!input)return 0
+  switch(k){
+   case 0:return input.x
+   case 1:return input.y
+   case 2:return input.mask
+   case 3:surface.style.cursor=v?'auto':'none';return 1
+   case 4:if(v){if(!surface.requestPointerLock)return 0;try{await surface.requestPointerLock()}catch{return 0}return +(document.pointerLockElement===surface)}
+    if(document.pointerLockElement===surface)document.exitPointerLock();return 1
+   case 5:input.x=v;return 1
+   case 6:input.y=v;return 1
+  }
+  return 0
+ },
+ async Java_org_lwjgl_opengl_GL33C_floats(lib,k,a,b,c,d){
+  if(k===1)gl.clearDepth(c)
+  if(k===2)gl.polygonOffset(c,d)
+  if(k===3)gl.samplerParameterf(getGL(a),b,c)
+ },
+ async Java_org_lwjgl_opengl_GL33C_uniform(lib,p,name,block){
+  if(block)return gl.getUniformBlockIndex(getGL(p),String(name))|0
+  const location=gl.getUniformLocation(getGL(p),String(name))
+  return location===null?-1:saveGL(location)
+ },
+ async Java_org_lwjgl_opengl_GL33C_buffers(lib,ids,n){gl.drawBuffers(Array.from(ids.slice(ids.length-n)))},
+ async Java_org_lwjgl_opengl_GL33C_blit(lib,...params){gl.blitFramebuffer(...params)},
+ async Java_org_lwjgl_opengl_GL33C_bytes(lib,op,t,l,x,y,w,h,fmt,type,data,n){
+  const bytes=data==null?null:new Uint8Array(data.slice(data.length-n))
+  if(op===3){gl.bufferSubData(t,l,bytes);return}
+  const View=({5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5124:Int32Array,5125:Uint32Array,
+   5126:Float32Array,5131:Uint16Array,32819:Uint16Array,32820:Uint16Array,33635:Uint16Array,34042:Uint32Array})[type]
+  if(!View&&bytes)throw Error('Unsupported WebGL pixel type')
+  const pixels=bytes?new View(bytes.buffer):null
+  if(op===1)gl.texImage2D(t,l,x,w,h,y,fmt,type,pixels)
+  else gl.texSubImage2D(t,l,x,y,w,h,fmt,type,pixels)
+ }
+}
+const webBindings={...extensions,
  async Java_org_lwjgl_sdl_SDLVideo_video(lib,op,a,b,title){
   switch(op){
    case 1:case 5:
     if(a<1||b<1||a>8192||b>8192||a*b>16777216)return 0
     surface=el('screen');surface.width=a;surface.height=b
-    if(op===1)surface.setAttribute('aria-label',String(title))
+    if(op===1){surface.setAttribute('aria-label',String(title));input=attachInput(surface)}else{input.push(518,a,b);input.push(519,a,b)}
     return 1
    case 2:gl=surface.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true});return gl&&!gl.isContextLost()?1:0
    case 3:if(!gl||gl.isContextLost())return 0;gl.flush();return 1
@@ -296,6 +440,11 @@ const webBindings={
    case 6:return surface.width
    case 7:return surface.height
    case 8:objects.clear();gl=null;return 1
+   case 9:surface.hidden=false;return 1
+   case 10:return Math.round(1000*surface.width/Math.max(1,surface.getBoundingClientRect().width))
+   case 11:return Math.round(surface.getBoundingClientRect().left)
+   case 12:return Math.round(surface.getBoundingClientRect().top)
+   case 13:input?.detach();input=null;return 1
    default:return 0
   }
  },
@@ -336,6 +485,41 @@ const webBindings={
    case 28:return saveGL(gl.createTexture())
    case 29:gl.bindTexture(a,getGL(b));break
    case 30:gl.deleteTexture(getGL(a));objects.delete(a);break
+   case 31:return saveGL(gl.createFramebuffer())
+   case 32:return saveGL(gl.createVertexArray())
+   case 33:return saveGL(gl.createSampler())
+   case 34:gl.bindFramebuffer(a,getGL(b));break
+   case 35:gl.bindVertexArray(getGL(a));break
+   case 36:gl.bindSampler(a,getGL(b));break
+   case 37:gl.deleteFramebuffer(getGL(a));objects.delete(a);break
+   case 38:gl.deleteVertexArray(getGL(a));objects.delete(a);break
+   case 39:gl.deleteSampler(getGL(a));objects.delete(a);break
+   case 40:gl.framebufferTexture2D(a,b,c,getGL(d),e);break
+   case 41:gl.texParameteri(a,b,c);break
+   case 42:gl.samplerParameteri(getGL(a),b,c);break
+   case 43:gl.scissor(a,b,c,d);break
+   case 44:gl.clearStencil(a);break
+   case 45:gl.stencilFuncSeparate(a,b,c,d);break
+   case 46:gl.stencilOpSeparate(a,b,c,d);break
+   case 47:gl.stencilMaskSeparate(a,b);break
+   case 48:gl.stencilMask(a);break
+   case 49:gl.uniformBlockBinding(getGL(a),b,c);break
+   case 50:if(a!==-1)gl.uniform1i(getGL(a),b);break
+   case 51:gl.bindBufferRange(a,b,getGL(c),d,e);break
+   case 52:gl.bufferData(a,b,c);break
+   case 53:gl.copyBufferSubData(a,b,c,d,e);break
+   case 54:gl.drawArraysInstanced(a,b,c,d);break
+   case 55:if(f!==0)throw Error('baseVertex');gl.drawElementsInstanced(a,b,c,d,e);break
+   case 56:gl.drawBuffers([a]);break
+   case 57:gl.drawBuffers([a]);break
+   case 58:gl.vertexAttribDivisor(a,b);break
+   case 59:gl.vertexAttribIPointer(a,b,c,d,e);break
+   case 60:gl.pixelStorei(a,b);break
+   case 61:gl.finish();break
+   case 62:return Number(gl.getParameter(a))|0
+   case 63:if(a!==0)throw Error('indexed mask');gl.colorMask(!!b,!!c,!!d,!!e);break
+   case 64:if(b!==0)throw Error('indexed enable');gl.enable(a);break
+   case 65:if(b!==0)throw Error('indexed disable');gl.disable(a);break
    default:throw Error('GL opcode')
   }
   return 0
@@ -362,6 +546,11 @@ const ioNatives={...webBindings,
  async Java_org_lwjgl_openal_AL10_control(lib,id,key,value){await controlSource(id,key,value)},
  async Java_org_lwjgl_openal_AL10_query(lib,id,key){
    if(key===0){const code=alError;alError=0;return code}
+   const src=sources.get(id)
+   if(!src){alError=0xa001;return 0}
+   if(key===0x1015)return src.queue.length
+   if(key===0x1016)return src.loop?0:src.done
+   if(key===-1&&src.done>0&&!src.loop){src.done--;return src.queue.shift()}
    if(key===0x1010)return sources.get(id)?.state??0x1014
    alError=0xa002;return 0
  },
@@ -494,7 +683,7 @@ async function boot(pack=null){
   const loader=document.createElement('script')
   loader.src='https://cjrtnc.leaningtech.com/5.0/loader.js'
   await new Promise((yes,no)=>{loader.onload=yes;loader.onerror=()=>no(Error('CheerpJ を読み込めません'));document.head.appendChild(loader)})
-  const [bridge,jopt]=await Promise.all([bin('boot25.jar?v=gl2'),game?bin('jopt-simple-5.0.4.jar'):null])
+  const [bridge,jopt]=await Promise.all([bin('boot25.jar?v=gl3'),game?bin('jopt-simple-5.0.4.jar'):null])
   await cheerpjInit({version:25,natives:{...ioNatives,
    async Java_kazu_Boot_report(lib,key,text,state){let msg=String(text);if(String(key)==='call'){if(msg.includes('brigadier'))msg='Brigadier が必要です';if(msg.includes('MissingRequiredOptionsException'))msg='起動引数の確認まで到達 · 正規認証が必要です'}mark(String(key),msg,state)},
    async Java_kazu_Boot_geometry(lib,data,count){await draw(data,count)},

@@ -2,8 +2,15 @@ package org.lwjgl.openal;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-// Web Audio handles are independent of the JVM. Only static PCM is supported.
+// Web Audio handles are independent of the JVM. Static PCM and queued buffers.
 public final class AL10 {
+    public static void alSourceQueueBuffers(int id,int[] buffers){
+        for(int buffer:buffers)control(id,7,buffer);
+    }
+    public static void alSourceUnqueueBuffers(int id,int[] out){
+        if(query(id,0x1016)<out.length)throw new IllegalStateException("unprocessed buffers");
+        for(int i=0;i<out.length;i++)out[i]=query(id,-1);
+    }
     private static int next=1;
     private static native void vector(int id,int key,float x,float y,float z);
     public static void alSourcefv(int id,int key,float[] v){vector(id,key,v[0],v[1],v[2]);}

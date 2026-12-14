@@ -5,6 +5,19 @@ import java.nio.IntBuffer;
 public final class SDLVideo {
     private static native int video(int op,int a,int b,String title);
     private static long window, context;
+    static long current(){return window;}
+    public static boolean SDL_ShowWindow(long w){return valid(w)&&video(9,0,0,"")!=0;}
+    public static int SDL_GetPrimaryDisplay(){return 1;}
+    public static int SDL_GetDisplayForWindow(long w){return valid(w)?1:0;}
+    public static java.nio.IntBuffer SDL_GetDisplays(){return IntBuffer.wrap(new int[]{1});}
+    public static String SDL_GetDisplayName(int id){return id==1?"Browser":null;}
+    public static float SDL_GetWindowPixelDensity(long w){return valid(w)?video(10,0,0,"")/1000f:0;}
+    public static boolean SDL_GetWindowPosition(long w,IntBuffer x,IntBuffer y){
+        if(!valid(w))return false;
+        if(x!=null)x.put(x.position(),video(11,0,0,""));
+        if(y!=null)y.put(y.position(),video(12,0,0,""));
+        return true;
+    }
     private static int serial;
     private static boolean valid(long w){return w!=0 && w==window;}
     public static long SDL_CreateWindow(CharSequence title,int w,int h,long flags){
@@ -33,6 +46,6 @@ public final class SDLVideo {
     }
     public static void SDL_DestroyWindow(long w){
         if(!valid(w))return;
-        SDL_GL_DestroyContext(context);window=0;
+        SDL_GL_DestroyContext(context);video(13,0,0,"");window=0;
     }
 }

@@ -1,0 +1,334 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>地形ビューア | KazuClient 26.4</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#24395b,transparent 72%),#0c1425;color:#f0f6ff;font:16px/1.6 system-ui,sans-serif;min-height:100dvh}
+main{max-width:740px;margin:auto;padding:4vh max(20px,env(safe-area-inset-left))}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}a{color:#93e3d4;text-decoration:none}nav{margin-bottom:5vh;letter-spacing:1px;font-size:14px}h1{font-size:clamp(26px,5vw,38px);margin:6px 0}
+small{font-size:14px;color:#a5bada}p{color:#c0cfea;margin:6px 0 20px}section{padding:clamp(17px,4vw,28px);background:#142138;border:1px solid #344966;border-radius:20px}
+label,button{position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:12px;color:inherit;border:1px solid #536780;background:#1e324c;padding:12px 18px;font-weight:650;font-size:16px;min-height:48px;touch-action:manipulation}
+label{width:100%;justify-content:space-between}label:focus-within,button:focus-visible{outline:2px solid #85e3cd}label:after{content:'＋';font-size:20px;color:#87f2d9}label.done:after{content:'✓'}input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+small{display:block;overflow-wrap:anywhere}.desc{margin:6px 0 20px}#open{width:100%;background:#81e4ce;color:#092823;border:none}button:disabled{opacity:.5;cursor:default}#status{margin:12px 0 0;font-size:14px;overflow-wrap:anywhere}.bad{color:#ffb890}footer{margin-top:20px;color:#a8bcd3;font-size:14px}summary{cursor:pointer;min-height:44px;padding:8px 0}#map{width:min(100%,240px);height:auto;border-radius:6px;image-rendering:pixelated;cursor:crosshair}
+[hidden]{display:none!important}#stage{position:fixed;inset:0;background:linear-gradient(#6297ba 0%,#c5dfec 62%,#e0e9e9);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#view{width:100%;height:100%;display:block;touch-action:none}#stage button,#info,#tip,#pad{background:#09172dcc;border:1px solid #ffffff40;box-shadow:0 2px 10px #09203730;color:white}#stage button{font-size:14px;padding:10px 14px}
+#bar{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}#info,#tip{font-size:13px;border-radius:14px;padding:10px 15px}#pad,#lift,#tip{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom))}
+#pad{left:max(24px,env(safe-area-inset-left));width:128px;height:128px;border-radius:50%;background:#0b1e345e;touch-action:none;display:grid;place-items:center}#knob{width:56px;height:56px;border-radius:50%;background:#f6fbffbe;pointer-events:none}
+#lift{display:grid;gap:12px;right:max(24px,env(safe-area-inset-right))}#lift button{font-size:22px;width:58px;height:58px;touch-action:none}#tip{left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;max-width:calc(100% - 330px)}
+@media(max-width:600px){#tip{display:none}#info{max-width:48%;font-size:11px}#stage button{padding:8px 11px}}
+</style>
+<main><nav><b>KazuClient</b><a href="java25.html">← 起動テストへ</a></nav>
+<small style="color:#86ebd5;letter-spacing:1.5px">JAVA EDITION · 26.4</small>
+<h1>保存した地形を見渡す</h1>
+<p>26.4 のセーブデータから地表を読み、簡易色で立体表示します。読み取り専用です。ゲームのプレイやワールドの変更はできません。</p>
+<section>
+<label>1　26.4 の ZIP を選ぶ<input type="file" id="zip" accept=".zip,application/zip" aria-label="26.4 の ZIP を選ぶ"></label><small id="zn" class="desc">前回の Minecraft-26.4-iPad.zip をそのまま使えます。</small>
+<label>2　地形ファイルを選ぶ<input type="file" id="mca" aria-label="地形ファイルを選ぶ"></label><small id="mn" class="desc">保存したワールドの region フォルダにある r.x.z.mca を選びます。ZIP には含まれていません。</small>
+<div hidden id="area"><small>表示したい位置をタップできます。枠内の最大 5 × 5 チャンクを読み込みます。</small><canvas id="map" width="320" height="320" aria-label="チャンクの選択範囲"></canvas></div>
+<button id="open" disabled>地形を表示</button><p id="status" role="status">ファイルは端末内で処理します。Java は CheerpJ から取得します。</p><button hidden id="retry">選び直す</button>
+</section>
+<footer>左のスティックで移動、画面をドラッグして視点を変更。右の矢印で上昇・下降します。<details><summary>ファイルの場所と表示範囲</summary>通常の地上の地形は、ワールド内の dimensions/minecraft/overworld/region にあります。標準の圧縮形式に対応しています。地表の高さと色だけを表示し、洞窟の内部、動物、建物の細部は表示しません。</details><a href="https://cheerpj.com/">Built with CheerpJ</a></footer></main>
+<div id="stage" hidden><canvas id="view" aria-label="地形の立体表示"></canvas><div id="bar" class="row"><div id="info"></div><button id="home">全体表示</button><button id="close">閉じる</button></div><div id="pad" aria-label="移動"><div id="knob"></div></div><div id="tip">左で移動　ドラッグで視点変更　右で上下</div><div id="lift"><button id="up" aria-label="上昇">↑</button><button id="down" aria-label="下降">↓</button></div></div>
+<script>
+'use strict'
+const expectedSize=42626456
+const expectedHash='14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3'
+const decode=new TextDecoder()
+async function verifyFile(file){
+ if(file.size!==expectedSize)throw Error('26.4 正式版とファイルサイズが異なります。')
+ if(!globalThis.crypto?.subtle)throw Error('このブラウザでは照合できません。HTTPS で開いてください。')
+ const bytes=await file.arrayBuffer()
+ const hex=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')
+ if(hex!==expectedHash)throw Error('ファイル内容が 26.4 正式版と一致しません。')
+ return bytes
+}
+// Client-side ZIP reader. Only the exact 17 expected members may be mounted.
+async function readPack(file,notify=()=>{}){
+ const required={'26.4.jar':[expectedHash,expectedSize],...allowed}
+ const check=(ok,message='ZIP が壊れているか、対応していない形式です。元の ZIP を選び直してください。')=>{if(!ok)throw Error(message)}
+ check(file.size>=22&&file.size<=96*1024*1024,'Minecraft-26.4-iPad.zip を選んでください。')
+ const view=async(start,len)=>{
+   check(start>=0&&start+len<=file.size)
+   const buf=await file.slice(start,start+len).arrayBuffer()
+   check(buf.byteLength===len)
+   const v=new DataView(buf)
+   return {u16:i=>v.getUint16(i,true),u32:i=>v.getUint32(i,true),name:(at,n)=>decode.decode(new Uint8Array(buf,at,n))}
+ }
+ const endSize=Math.min(file.size,65557),end=await view(file.size-endSize,endSize)
+ let pos=endSize-22
+ while(pos>=0&&(end.u32(pos)!==0x06054b50||pos+22+end.u16(pos+20)!==endSize))pos--
+ check(pos>=0&&end.u16(pos+4)===0&&end.u16(pos+6)===0)
+ const count=end.u16(pos+10),len=end.u32(pos+12),start=end.u32(pos+16)
+ check(count===end.u16(pos+8)&&count<=32&&len<=65536&&start+len===file.size-endSize+pos)
+ const dir=await view(start,len)
+ const members=new Map()
+ let p=0
+ for(let k=0;k<count;k++){
+   check(p+46<=len&&dir.u32(p)===0x02014b50)
+   const n=dir.u16(p+28),next=p+46+n+dir.u16(p+30)+dir.u16(p+32)
+   check(next<=len&&n>0&&n<=512)
+   const path=dir.name(p+46,n)
+   check(!path.includes('\\')&&!path.includes('\0')&&!path.startsWith('/')&&!path.split('/').some(x=>x==='.'||x==='..'))
+   if(!path.endsWith('/')){
+     const name=path.split('/').pop()
+     check(Object.hasOwn(required,name),'対象外のファイルが含まれています。元の ZIP を選んでください。')
+     check(!members.has(name),name+' が重複しています。')
+     const method=dir.u16(p+10),flags=dir.u16(p+8),packed=dir.u32(p+20),size=dir.u32(p+24),at=dir.u32(p+42)
+     check(!(flags&1)&&(method===0||method===8),'暗号化されていない通常の ZIP を選んでください。')
+     check(size===required[name][1]&&packed>0&&(method===8||packed===size),name+' のサイズが一致しません。')
+     const h=await view(at,30+n)
+     check(h.u32(0)===0x04034b50&&h.u16(6)===flags&&h.u16(8)===method&&h.u16(26)===n&&h.name(30,n)===path)
+     const from=at+30+n+h.u16(28)
+     check(from+packed<=start)
+     members.set(name,{blob:file.slice(from,from+packed),method,size})
+   }
+   p=next
+ }
+ check(p===len)
+ for(const name of Object.keys(required))check(members.has(name),name+' が ZIP にありません。')
+ const parts=[]
+ for(const [name,[sha]] of Object.entries(required)){
+   const {blob,method,size}=members.get(name)
+   let bytes
+   if(method===0)bytes=new Uint8Array(await blob.arrayBuffer())
+   else{
+     check(globalThis.DecompressionStream,'元の未圧縮 ZIP を選んでください。')
+     bytes=new Uint8Array(size)
+     const reader=blob.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
+     let offset=0
+     try{
+       for(;;){
+         const {done,value}=await reader.read()
+         if(done)break
+         check(offset+value.length<=size)
+         bytes.set(value,offset);offset+=value.length
+       }
+       check(offset===size)
+     }finally{await reader.cancel().catch(()=>{})}
+   }
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')
+   check(hash===sha,name+' の内容が一致しません。元の ZIP を選び直してください。')
+   parts.push(bytes)
+   notify(parts.length,members.size)
+ }
+ const [game,...libs]=parts
+ return {game,libs}
+}
+
+'use strict'
+const allowed={"netty-transport-4.2.19.Final.jar":["d82d4e200456b8c5d8a1647a3724603f80616e5b35b9ada6e7a20d048f175075",552273],"authlib-13.0.85.jar":["2f1ea4749c4ac87004d4c25abcb7e77bb96757c9c2c3f3e6b7da42e5b65578f1",187070],"log4j-api-2.26.0.jar":["820de7bbaf430eaf2e3e5ccb92f23e2085797c5ac4d4f7fc6c8b660fbefa1dbc",351126],"guava-33.8.0-jre.jar":["97b79ec3f2c0a6313a0c2df51ce1abdf8907e6531803467b81efcaaf99b35161",3070217],"netty-codec-base-4.2.19.Final.jar":["5702c8097cc81e939dd12e5b39ac2e81f83737c320f6f4d88553577842f9ceb6",155753],"datafixerupper-11.0.22.jar":["64f8da47cad7238108239785eaf15368db9e621ce78b2add3eb0a9adb7cd101e",763614],"joml-1.10.9.jar":["feca4db853371704338621c120acc5cc32300d8af635fa42414b6213301e216b",814581],"commons-lang3-3.22.0.jar":["2ea88052c8662bf51874f4159467ba24b040b22dfd54d2596e11936896c76192",764703],"netty-common-4.2.19.Final.jar":["22fa74761f6e35c8c88972f35cf65664566b922dd73d3424528e97c34278fa79",904505],"logging-1.7.12.jar":["3c7ac9742fa98c773275379eb1046c048b5d2ee989152a8c69e7ba696c3f8538",19540],"netty-buffer-4.2.19.Final.jar":["863f09b46cfe7d83872c9499086b9681cd9878c30a319d9f1f3a681bbfb0b12f",378371],"slf4j-api-2.0.20.jar":["7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439",70255],"fastutil-8.5.19.jar":["c767a6bdcb7cb52fe1315ca1f4891389a75e63b2a15a6629865d7740dd3a8cf2",23977871],"gson-2.15.0.jar":["96d3dd843dc2911de01cdabcd50064cb9e860353102a0a78c96fd833d396fc7d",316396],"failureaccess-1.0.3.jar":["cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb",10763],"brigadier-1.3.11.jar":["9d09cf4819de83dfcd38bcb212d5f2227131791cef3abbfca3321d6fb2b9a64d",80151]}
+const el=id=>document.getElementById(id),clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
+let entries=[],cx=0,cz=0,serial=0,rx=0,rz=0
+const tile=new Map()
+function status(text,bad=false){el('status').textContent=text;el('status').classList.toggle('bad',bad)}
+function choose(x,z){
+ const best=entries.reduce((a,b)=>Math.hypot(a.x-x,a.z-z)<=Math.hypot(b.x-x,b.z-z)?a:b)
+ cx=clamp(best.x,2,29);cz=clamp(best.z,2,29)
+ const c=el('map').getContext('2d')
+ c.fillStyle='#0a1629';c.fillRect(0,0,320,320)
+ for(const e of entries){c.fillStyle=selected(e)?'#8de9cf':'#426486';c.fillRect(e.x*10+1,e.z*10+1,8,8)}
+ c.strokeStyle='white';c.lineWidth=2;c.strokeRect((cx-2)*10+1,(cz-2)*10+1,48,48)
+}
+const selected=e=>Math.abs(e.x-cx)<=2&&Math.abs(e.z-cz)<=2
+el('map').onclick=e=>{const r=el('map').getBoundingClientRect();choose((e.clientX-r.left)/r.width*32-.5,(e.clientY-r.top)/r.height*32-.5)}
+function ready(){
+ el('open').disabled=!entries.length||!el('zip').files.length
+}
+el('zip').onchange=()=>{const f=el('zip').files[0];el('zn').textContent=f?.name||'未選択';el('zip').parentNode.classList.toggle('done',!!f);ready()}
+el('mca').onchange=async()=>{
+ const stamp=++serial,file=el('mca').files[0]
+ entries=[];el('area').hidden=true;el('mca').parentNode.classList.remove('done');ready()
+ if(!file)return
+ el('mn').textContent=file.name
+ try{
+  if(file.size<12288||!file.name.toLowerCase().endsWith('.mca'))throw Error('region の .mca ファイルを選んでください。')
+  const d=new DataView(await file.slice(0,4096).arrayBuffer())
+  if(stamp!==serial)return
+  for(let n=0;n<1024;n++){
+   const word=d.getUint32(n*4),at=(word>>>8)*4096,size=(word&255)*4096
+   if(at>=8192&&size&&at+size<=file.size)entries.push({x:n%32,z:n>>5,at,size})
+  }
+  if(!entries.length)throw Error('保存済みチャンクが見つかりません。')
+  const names=/^r\.(-?\d+)\.(-?\d+)\.mca$/i.exec(file.name)
+  rx=Number(names?.[1]||0)*512;rz=Number(names?.[2]||0)*512
+  choose(15,15);el('area').hidden=false;el('mca').parentNode.classList.add('done')
+  status(entries.length+' チャンクを検出しました。');ready()
+ }catch(e){status(e.message,true)}
+}
+async function records(file,selection){
+ const chunks=[];let size=1
+ for(const e of selection){
+  try{
+   const h=new DataView(await file.slice(e.at,e.at+5).arrayBuffer()),n=h.getUint32(0),type=h.getUint8(4)
+   if(n<2||n+4>e.size||![1,2,3].includes(type))continue
+   let stream=file.slice(e.at+5,e.at+4+n).stream()
+   if(type!==3)stream=stream.pipeThrough(new DecompressionStream(type===1?'gzip':'deflate'))
+   const reader=stream.getReader(),parts=[];let length=0
+   try{for(;;){
+    const piece=await reader.read();if(piece.done)break
+    length+=piece.value.length;if(length>2097152||size+length>25165824)throw Error('上限')
+    parts.push(piece.value)
+   }}finally{await reader.cancel().catch(()=>{})}
+   const hdr=new Uint8Array(6);hdr.set([e.x,e.z]);new DataView(hdr.buffer).setUint32(2,length)
+   chunks.push(new Blob([hdr,...parts]));size+=6+length
+  }catch{continue}
+ }
+ if(!chunks.length)throw Error('対応するチャンクがありません。標準の圧縮形式で保存した region ファイルを選んでください。')
+ return new Uint8Array(await new Blob([new Uint8Array([chunks.length]),...chunks]).arrayBuffer())
+}
+async function binary(path){const r=await fetch(path);if(!r.ok)throw Error('読み込み失敗 '+path);return new Uint8Array(await r.arrayBuffer())}
+el('open').onclick=async()=>{
+ const pack=el('zip').files[0],file=el('mca').files[0],selection=entries.filter(selected)
+ if(!pack||!file||!selection.length)return
+ for(const key of ['open','zip','mca'])el(key).disabled=true
+ el('map').onclick=null;el('retry').hidden=false
+ try{
+  status('ZIP を確認中…')
+  const {game,libs}=await readPack(pack,(n,total)=>status(n+' / '+total+' 件を照合済み'))
+  status('チャンクの読み込み中…')
+  const input=await records(file,selection)
+  status('Java 25 を準備中…')
+  const loader=document.createElement('script')
+  loader.src='https://cjrtnc.leaningtech.com/5.0/loader.js'
+  await new Promise((ok,no)=>{loader.onload=ok;loader.onerror=()=>no(Error('Java を取得できません。'));document.head.appendChild(loader)})
+  let reason='',read=0
+  await cheerpjInit({version:25,natives:{
+   async Java_kazu_Region_send(lib,x,z,height,rgb){
+    if(x<0||z<0||x>31||z>31)return
+    const h=height.slice(-256),c=rgb.slice(-256)
+    for(let i=0;i<256;i++)if(c[i]){
+     const X=x*16+i%16,Z=z*16+(i>>4)
+     tile.set(Z*512+X,{x:X,z:Z,y:h[i]+1,c:c[i]})
+    }
+   },
+   async Java_kazu_Region_finish(lib,n,skipped,error){reason=String(error);read=n}
+  }})
+  const cp=[]
+  function jar(name,data){const path='/str/'+name+'.jar';cheerpOSAddStringFile(path,data);cp.push(path)}
+  jar('region',await binary('region.jar'));jar('jopt',await binary('jopt-simple-5.0.4.jar'))
+  libs.forEach((a,i)=>jar('dep'+i,a));jar('client',game)
+  cheerpOSAddStringFile('/str/chunks.bin',input)
+  status('26.4 の NbtIo で地表を読み取り中…')
+  const result=await cheerpjRunMain('kazu.Region',cp.join(':'),'/str/chunks.bin')
+  if(result!==0||!read||!tile.size)throw Error('地表を読み込めませんでした。'+reason.slice(0,130))
+  showTerrain(read,selection.length)
+ }catch(e){status(e.message||String(e),true)}
+}
+el('retry').onclick=el('close').onclick=()=>location.reload()
+
+function showTerrain(read,total){
+ const canvas=el('view'),gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
+ if(!gl)throw Error('WebGL 2 が使えるブラウザで開いてください。')
+ const program=gl.createProgram()
+ function compile(kind,src){
+  const shader=gl.createShader(kind);gl.shaderSource(shader,'#version 300 es\n'+src);gl.compileShader(shader)
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader))
+  gl.attachShader(program,shader)
+ }
+ compile(gl.VERTEX_SHADER,`layout(location=0) in vec3 pos;
+ layout(location=1) in vec3 color;
+ uniform vec3 eye,front,side,up;
+ uniform float aspect;
+ out vec3 rgb;
+ void main(){
+  vec3 d=pos-eye;
+  float z=dot(d,front);
+  gl_Position=vec4(1.55*dot(d,side)/aspect,1.55*dot(d,up),z*1.0002-.16,z);
+  rgb=mix(color,vec3(.72,.84,.91),smoothstep(40.,320.,z)*.6);
+ }`)
+ compile(gl.FRAGMENT_SHADER,'precision highp float;in vec3 rgb;out vec4 frag;void main(){frag=vec4(rgb,1.);}')
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('描画を準備できません。')
+ gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
+ const pts=[]
+ let x0=512,x1=0,z0=512,z1=0,bottom=Infinity,top=-Infinity
+ function quad(a,b,c,d,tint,light){
+  const r=((tint>>16)&255)*light/255,g=((tint>>8)&255)*light/255,bv=(tint&255)*light/255
+  for(const point of [a,b,c,a,c,d])pts.push(...point,r,g,bv)
+ }
+ for(const {x,y,z,c} of tile.values()){
+  x0=Math.min(x0,x);x1=Math.max(x1,x+1);z0=Math.min(z0,z);z1=Math.max(z1,z+1);bottom=Math.min(bottom,y);top=Math.max(top,y)
+  const v=[[x,y,z],[x+1,y,z],[x+1,y,z+1],[x,y,z+1]]
+  const near=[z>0?tile.get((z-1)*512+x):null,x<511?tile.get(z*512+x+1):null,z<511?tile.get((z+1)*512+x):null,x>0?tile.get(z*512+x-1):null]
+  const shade=near.reduce((f,e)=>f-(e&&e.y>y?.05:0),1)
+  quad(...v,c,shade)
+  for(let j=0;j<4;j++){
+    const low=near[j]?.y??y-2
+    if(low>=y)continue
+    const a=v[j],b=v[(j+1)%4]
+    quad(a,b,[b[0],low,b[2]],[a[0],low,a[2]],c,[.68,.84,.73,.55][j])
+  }
+ }
+ const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(pts),gl.STATIC_DRAW)
+ for(let n=0;n<2;n++){gl.enableVertexAttribArray(n);gl.vertexAttribPointer(n,3,gl.FLOAT,false,24,12*n)}
+ const u=Object.fromEntries(['eye','side','front','up','aspect'].map(k=>[k,gl.getUniformLocation(program,k)]))
+ let ex,ey,ez,yaw,pitch,dirty=true,aspect=1,dx=0,dz=0
+ const keys=new Set(),touches=new Map()
+ el('stage').hidden=false;document.querySelector('main').hidden=true
+ function resize(){
+   const scale=Math.min(devicePixelRatio||1,2)
+   canvas.width=Math.round(canvas.clientWidth*scale);canvas.height=Math.round(canvas.clientHeight*scale)
+   gl.viewport(0,0,canvas.width,canvas.height);aspect=canvas.width/canvas.height;dirty=true
+ }
+ function home(){
+   const span=Math.max(x1-x0,z1-z0,top-bottom,8)
+   yaw=.54;pitch=-.64
+   const distance=span*1.46/Math.min(1,aspect)
+   ex=(x0+x1)/2-Math.sin(yaw)*Math.cos(pitch)*distance
+   ez=(z0+z1)/2+Math.cos(yaw)*Math.cos(pitch)*distance
+   ey=(top+bottom)/2-Math.sin(pitch)*distance;dirty=true
+ }
+ el('home').onclick=home;resize();home()
+ window.addEventListener('resize',resize)
+ const stop=()=>{keys.clear();touches.clear();dx=dz=0;el('knob').style.transform='none'}
+ window.addEventListener('blur',stop);document.addEventListener('visibilitychange',stop)
+ window.addEventListener('keydown',e=>{if(['KeyW','KeyS','KeyA','KeyD','Space','ShiftLeft'].includes(e.code)){e.preventDefault();keys.add(e.code)}})
+ window.addEventListener('keyup',e=>keys.delete(e.code))
+ const held=role=>Array.from(touches.values()).some(p=>p.role===role)
+ for(const role of ['view','pad','up','down']){
+   const node=el(role)
+   function move(e){
+    const p=touches.get(e.pointerId);if(!p||p.role!==role)return
+    if(role==='view'){
+     yaw+=(e.clientX-p.x)*.005;pitch=clamp(pitch-(e.clientY-p.y)*.005,-1.54,1.54)
+     dirty=true;p.x=e.clientX;p.y=e.clientY
+    }
+    if(role==='pad'){
+     const box=node.getBoundingClientRect(),x=e.clientX-box.left-box.width/2,z=e.clientY-box.top-box.height/2
+     const mag=Math.max(37,Math.hypot(x,z))
+     dx=x/mag;dz=-z/mag
+     el('knob').style.transform='translate('+dx*35+'px,'+(-dz*35)+'px)'
+    }
+   }
+   node.onpointerdown=e=>{
+    if(held(role)||e.button!==0)return
+    e.preventDefault();node.setPointerCapture(e.pointerId)
+    touches.set(e.pointerId,{role,x:e.clientX,y:e.clientY});move(e)
+   }
+   node.onpointermove=move
+   node.onpointercancel=node.onpointerup=node.onlostpointercapture=e=>{
+    if(!touches.delete(e.pointerId))return
+    if(role==='pad'){dx=dz=0;el('knob').style.transform='none'}
+   }
+ }
+ let prev=performance.now()
+ function frame(now){
+   const dt=clamp((now-prev)*.001,0,.05);prev=now
+   const sx=Math.sin(yaw),cz=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch)
+   const a=dx+keys.has('KeyD')-keys.has('KeyA'),b=dz+keys.has('KeyW')-keys.has('KeyS'),h=Number(held('up')||keys.has('Space'))-Number(held('down')||keys.has('ShiftLeft'))
+   if(a||b||h){
+     const step=dt*clamp((ey-bottom)*.42,6,35)/Math.max(1,Math.hypot(a,b))
+     ex=clamp(ex+step*(cz*a+sx*b),x0-220,x1+220);ez=clamp(ez+step*(sx*a-cz*b),z0-220,z1+220)
+     ey=clamp(ey+h*dt*22,bottom-2,top+250);dirty=true
+   }
+   if(dirty){
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    gl.uniform3f(u.eye,ex,ey,ez);gl.uniform3f(u.front,sx*cp,sp,-cz*cp)
+    gl.uniform3f(u.side,cz,0,sx);gl.uniform3f(u.up,-sx*sp,cp,cz*sp);gl.uniform1f(u.aspect,aspect)
+    gl.drawArrays(gl.TRIANGLES,0,pts.length/6)
+    el('info').textContent=read+'/'+total+' チャンク　X '+Math.floor(rx+ex)+'　Y '+Math.floor(ey)+'　Z '+Math.floor(rz+ez)
+    dirty=false
+   }
+   requestAnimationFrame(frame)
+ }
+ requestAnimationFrame(frame)
+}
+</script></html>

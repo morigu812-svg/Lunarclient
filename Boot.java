@@ -24,7 +24,7 @@ public final class Boot extends java.io.OutputStream {
         for (int i=0; i<8 && problem.getCause()!=null; i++) problem=problem.getCause();
         return problem.getClass().getSimpleName()+" · "+problem.getMessage();
     }
-    static void outputs(){
+    static void outputs(boolean game){
         int rate=24000;
         float[] samples=new float[rate/3];
         float[] bars=new float[96*6*2];
@@ -40,14 +40,21 @@ public final class Boot extends java.io.OutputStream {
             float[] quad={x,-h,r,-h,x,h, x,h,r,-h,r,h};
             System.arraycopy(quad,0,bars,12*i,12);
         }
-        geometry(bars,bars.length/2);
-        pcm(samples,rate,samples.length);
+        if(!game){
+            geometry(bars,bars.length/2);
+            pcm(samples,rate,samples.length);
+            return;
+        }
+        try { GameIO.render(bars); }
+        catch(Throwable e){ report("gpu",cause(e),-1); }
+        try { GameIO.play(samples,rate); }
+        catch(Throwable e){ report("audio",cause(e),-1); }
     }
     public static void main(String[] args) {
         int v=Runtime.version().feature();
         report("java",System.getProperty("java.version"),v==25?1:-1);
         if(v!=25)return;
-        outputs();
+        outputs(args.length>1);
         if(args.length==0)return;
         String name="net.minecraft.client.main.Main";
         ClassLoader loader=Boot.class.getClassLoader();

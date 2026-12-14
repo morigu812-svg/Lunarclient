@@ -1,0 +1,32 @@
+package org.lwjgl.openal;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+
+// Web Audio handles are independent of the JVM. Only static PCM is supported.
+public final class AL10 {
+    private static int next=1;
+    private static native void control(int src,int key,float value);
+    private static native int query(int src,int key);
+    private static native void upload(int id,float[] pcm,int frames,int channels,int rate);
+    public static void alGenSources(int[] ids){for(int i=0;i<ids.length;i++){ids[i]=next++;control(ids[i],1,0);}}
+    public static void alGenBuffers(int[] ids){for(int i=0;i<ids.length;i++)ids[i]=next++;}
+    public static void alDeleteBuffers(int[] ids){for(int id:ids)control(id,2,0);}
+    public static void alDeleteSources(int[] ids){for(int id:ids)control(id,3,0);}
+    public static void alSourcePlay(int id){control(id,4,0);}
+    public static void alSourcePause(int id){control(id,5,0);}
+    public static void alSourceStop(int id){control(id,6,0);}
+    public static int alGetSourcei(int id,int key){return query(id,key);}
+    public static void alSourcei(int id,int key,int value){control(id,key,value);}
+    public static void alSourcef(int id,int key,float value){control(id,key,value);}
+    public static int alGetError(){return query(0,0);}
+    public static void alBufferData(int id,int format,ByteBuffer data,int rate){
+        if(format<0x1100||format>0x1103)throw new IllegalArgumentException("PCM format");
+        ByteBuffer input=data.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+        int bytes=1+(format&1),channels=format<0x1102?1:2;
+        if(input.remaining()%(bytes*channels)!=0)throw new IllegalArgumentException("PCM frame");
+        float[] samples=new float[input.remaining()/bytes];
+        for(int i=0;i<samples.length;i++)
+            samples[i]=bytes==2?input.getShort()/32768f:((input.get()&255)-128)/128f;
+        upload(id,samples,samples.length/channels,channels,rate);
+    }
+}

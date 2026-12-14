@@ -33,7 +33,7 @@ summary{cursor:pointer;min-height:48px;padding:12px 0;color:#b5eadf}button:disab
 <header><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M22 2A14 14 0 1 0 30 22Q20 26 15 17T22 2M23 5L25 10L30 12L25 14L23 19L21 14L16 12L21 10Z"/></svg> JAVA EDITION · 26.4</header>
 <h1>26.4 の ZIP を読み込む</h1>
 <p>iPad の「ファイル」から Minecraft-26.4-iPad.zip を選ぶと、本体とライブラリ 16 件をまとめて読み込み、起動テストを始めます。解凍は不要です。</p>
-<aside style="margin-top:16px"><strong>現在は起動テストまでです</strong><p>ゲームのプレイには、正規ログインとゲーム用の描画・音声処理への対応が必要です。</p></aside>
+<aside style="margin-top:16px"><strong>現在は起動テストまでです</strong><p>ZIP から描画・音声クラスを読み込み、確認用の波形と音で動作を調べます。ログインやワールドの描画には未対応です。</p></aside>
 <section>
 <div id="drop"><label id="packLabel">ZIP を選んでテスト<input type="file" id="pack" accept=".zip,application/zip" aria-label="ZIP を選んでテスト"></label>
 <progress id="meter" aria-label="照合済みファイル数" hidden value="0" max="17"></progress>
@@ -172,7 +172,96 @@ async function validated(){
  return libs
 }
 let samples,rate,ctx
-async function draw(data,count){
+// Static mono/stereo PCM sources. Audio output is gated by a user gesture.
+// During startup the same data is rendered offline so the test is silent.
+const sources=new Map(), clips=new Map()
+let alError=0
+function audioGraph(engine,clip,source){
+ const buffer=engine.createBuffer(clip.channels,clip.frames,clip.hz)
+ for(let c=0;c<clip.channels;c++){
+   const channel=buffer.getChannelData(c)
+   for(let i=0;i<clip.frames;i++)channel[i]=clip.data[i*clip.channels+c]
+ }
+ const player=engine.createBufferSource(),volume=engine.createGain()
+ player.buffer=buffer;player.playbackRate.value=source.pitch;player.loop=source.loop
+ volume.gain.value=source.gain
+ player.connect(volume).connect(engine.destination)
+ return {player,volume}
+}
+async function renderPCM(clip,source){
+ const offline=new OfflineAudioContext(clip.channels,clip.frames,clip.hz)
+ const {player}=audioGraph(offline,clip,source)
+ player.start()
+ const rendered=await offline.startRendering()
+ const out=rendered.getChannelData(0)
+ let peak=0
+ for(const f of out)peak=Math.max(peak,Math.abs(f))
+ if(!(peak>.05&&peak<.1))throw Error('PCM の音量が一致しません。')
+ samples=out.slice();rate=clip.hz
+ mark('audio','Channel → Web Audio · '+clip.frames.toLocaleString('ja-JP')+' サンプル',1)
+ el('hear').hidden=false
+}
+async function controlSource(id,key,value){
+ if(key===1){sources.set(id,{state:0x1011,pitch:1,gain:1,loop:false,offset:0});return}
+ if(key===2){clips.delete(id);return}
+ const source=sources.get(id)
+ if(!source){alError=0xa001;return}
+ const halt=()=>{if(source.node){source.node.player.onended=null;source.node.player.stop();source.node=null}}
+ switch(key){
+  case 3:halt();sources.delete(id);break
+  case 4:{
+   const clip=clips.get(source.buffer)
+   if(!clip){alError=0xa004;return}
+   halt()
+   if(source.state!==0x1013)source.offset=0
+   source.state=0x1012
+   if(!ctx||ctx.state!=='running'){
+    try{await renderPCM(clip,source)}catch(e){source.state=0x1014;mark('audio',e.message,-1)}
+    break
+   }
+   source.node=audioGraph(ctx,clip,source)
+   source.started=ctx.currentTime
+   source.node.player.onended=()=>{source.state=0x1014;source.node=null}
+   source.node.player.start(0,source.offset%source.node.player.buffer.duration)
+   break
+  }
+  case 5:
+   if(source.state===0x1012){
+    if(source.node)source.offset+=(ctx.currentTime-source.started)*source.pitch
+    halt();source.state=0x1013
+   }
+   break
+  case 6:halt();source.offset=0;source.state=0x1014;break
+  case 0x1009:source.buffer=value;break
+  case 0x100a:source.gain=value;if(source.node)source.node.volume.gain.value=value;break
+  case 0x1003:
+   if(source.node){
+    source.offset+=(ctx.currentTime-source.started)*source.pitch
+    source.started=ctx.currentTime
+    source.node.player.playbackRate.value=value
+   }
+   source.pitch=value;break
+  case 0x1007:source.loop=!!value;if(source.node)source.node.player.loop=source.loop;break
+  default:alError=0xa002
+ }
+}
+const ioNatives={
+ async Java_org_lwjgl_openal_AL10_control(lib,id,key,value){await controlSource(id,key,value)},
+ async Java_org_lwjgl_openal_AL10_query(lib,id,key){
+   if(key===0){const code=alError;alError=0;return code}
+   if(key===0x1010)return sources.get(id)?.state??0x1014
+   alError=0xa002;return 0
+ },
+ async Java_org_lwjgl_openal_AL10_upload(lib,id,data,frames,channels,hz){
+   clips.set(id,{data:new Float32Array(data.slice(-frames*channels)),frames,channels,hz})
+ },
+ async Java_kazu_GameIO_submit(lib,bytes,count,indices,stride,quads){
+   if(stride!==16||indices!==(quads?count*1.5:count))throw Error('頂点形式が一致しません。')
+   await draw(bytes,count,{stride,indices,quads})
+ }
+}
+
+async function draw(data,count,mesh=null){
  let device,buffer
  try{
   const adapter=await navigator.gpu?.requestAdapter()
@@ -182,22 +271,35 @@ async function draw(data,count){
   const context=el('screen').getContext('webgpu')
   const format=navigator.gpu.getPreferredCanvasFormat()
   context.configure({device,format,usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC})
-  const module=device.createShaderModule({code:`
+  const module=device.createShaderModule({code:mesh?`
+ struct Out { @builtin(position) pos:vec4f, @location(0) color:vec4f }
+ @vertex fn vs(@location(0) p:vec3f,@location(1) tint:vec4f)->Out { return Out(vec4f(p,1.),tint); }
+ @fragment fn fs(i:Out)->@location(0) vec4f { return i.color; }
+ `:`
    struct Out { @builtin(position) pos: vec4f, @location(0) u: f32 }
    @vertex fn vs(@location(0) xy:vec2f)->Out {return Out(vec4f(xy,0.,1.),xy.x*.5+.5);}
    @fragment fn fs(i:Out)->@location(0) vec4f {
     return vec4f(mix(vec3f(.34,.59,1.),vec3f(.39,1.,.75),i.u),1.);
    }`})
   const pipeline=device.createRenderPipeline({
-    layout:'auto',vertex:{module,entryPoint:'vs',buffers:[{arrayStride:8,attributes:[{format:'float32x2',offset:0,shaderLocation:0}]}]},
+    layout:'auto',vertex:{module,entryPoint:'vs',buffers:[mesh?{arrayStride:16,attributes:[{format:'float32x3',offset:0,shaderLocation:0},{format:'unorm8x4',offset:12,shaderLocation:1}]}:{arrayStride:8,attributes:[{format:'float32x2',offset:0,shaderLocation:0}]}]},
     fragment:{module,entryPoint:'fs',targets:[{format}]},primitive:{topology:'triangle-list'}
   })
-  const verts=device.createBuffer({size:count*8,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST})
-  device.queue.writeBuffer(verts,0,new Float32Array(data.slice(-count*2)))
+  const verts=device.createBuffer({size:count*(mesh?.stride??8),usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST})
+  device.queue.writeBuffer(verts,0,mesh?new Uint8Array(data.slice(-count*16)):new Float32Array(data.slice(-count*2)))
   const tex=context.getCurrentTexture()
   const cmd=device.createCommandEncoder()
   const pass=cmd.beginRenderPass({colorAttachments:[{view:tex.createView(),loadOp:'clear',clearValue:[.05,.09,.16,1],storeOp:'store'}]})
-  pass.setPipeline(pipeline);pass.setVertexBuffer(0,verts);pass.draw(count);pass.end()
+  pass.setPipeline(pipeline);pass.setVertexBuffer(0,verts);let indexBuffer
+  if(mesh?.quads){
+    const ix=new Uint32Array(mesh.indices)
+    for(let v=0,j=0;v<count;v+=4,j+=6)ix.set([v,v+1,v+2,v+2,v+3,v],j)
+    indexBuffer=device.createBuffer({size:ix.byteLength,usage:GPUBufferUsage.INDEX|GPUBufferUsage.COPY_DST})
+    device.queue.writeBuffer(indexBuffer,0,ix)
+    pass.setIndexBuffer(indexBuffer,'uint32')
+    pass.drawIndexed(ix.length)
+  }else pass.draw(count)
+  pass.end()
   buffer=device.createBuffer({size:tex.width*4,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
   cmd.copyTextureToBuffer({texture:tex,origin:[0,tex.height/2,0]},{buffer,bytesPerRow:tex.width*4},[tex.width,1,1])
   device.queue.submit([cmd.finish()])
@@ -208,8 +310,8 @@ async function draw(data,count){
   let hits=0
   for(let i=1;i<row.length;i+=4)if(row[i]>100)hits++
   if(hits<tex.width*.45||hits>tex.width*.9)throw Error('描画結果が一致しません')
-  buffer.unmap();verts.destroy()
-  mark('gpu',count+' 頂点 · 読み出し成功',1)
+  buffer.unmap();verts.destroy();indexBuffer?.destroy()
+  mark('gpu',mesh?'MeshData → WebGPU · '+count+' 頂点':count+' 頂点 · 読み出し成功',1)
  }catch(e){mark('gpu',e.message,-1)}
  finally{buffer?.destroy()}
 }
@@ -279,8 +381,8 @@ async function boot(pack=null){
   const loader=document.createElement('script')
   loader.src='https://cjrtnc.leaningtech.com/5.0/loader.js'
   await new Promise((yes,no)=>{loader.onload=yes;loader.onerror=()=>no(Error('CheerpJ を読み込めません'));document.head.appendChild(loader)})
-  const [bridge,jopt]=await Promise.all([bin('boot25.jar'),game?bin('jopt-simple-5.0.4.jar'):null])
-  await cheerpjInit({version:25,natives:{
+  const [bridge,jopt]=await Promise.all([bin('boot25.jar?v=io1'),game?bin('jopt-simple-5.0.4.jar'):null])
+  await cheerpjInit({version:25,natives:{...ioNatives,
    async Java_kazu_Boot_report(lib,key,text,state){let msg=String(text);if(String(key)==='call'){if(msg.includes('brigadier'))msg='Brigadier が必要です';if(msg.includes('MissingRequiredOptionsException'))msg='起動引数の確認まで到達 · 正規認証が必要です'}mark(String(key),msg,state)},
    async Java_kazu_Boot_geometry(lib,data,count){await draw(data,count)},
    async Java_kazu_Boot_pcm(lib,data,hz,n){await sound(data,hz,n)}
@@ -290,7 +392,7 @@ async function boot(pack=null){
   const add=(name,data)=>{const path='/str/'+name+'.jar';cheerpOSAddStringFile(path,data);cp.push(path)}
   add('boot',bridge)
   if(game){add('jopt',jopt);libs.forEach((lib,i)=>add('lib'+i,lib));add('client',game)}
-  const result=await cheerpjRunMain('kazu.Boot',cp.join(':'),...(game?['client']:[]))
+  const result=await cheerpjRunMain('kazu.Boot',cp.join(':'),...(game?(libs.length===16?['client','io']:['client']):[]))
   if(el('call').textContent.includes('確認中'))mark('call','Java が終了しました（'+result+'）',-1)
   if(el('call').dataset.state==='error'){mark('status','起動処理が停止しました。ゲームは起動していません。',-1);return}
   if(result!==0||el('java').dataset.state!=='ok')throw Error('Java の終了コード '+result)

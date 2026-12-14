@@ -36,4 +36,8 @@ public final class MemoryStack implements AutoCloseable {
         for(long p:blocks)MemoryUtil.nmemFree(p);
         blocks.clear();top.set(parent);
     }
+    public org.lwjgl.PointerBuffer callocPointer(int n){
+        return org.lwjgl.PointerBuffer.wrap(ncalloc(8,n,8),n);
+    }
+    public org.lwjgl.PointerBuffer mallocPointer(int n){return callocPointer(n);}
 }

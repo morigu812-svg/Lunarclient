@@ -90,4 +90,8 @@ public final class MemoryUtil {
     public static org.lwjgl.PointerBuffer memAllocPointer(int n){return org.lwjgl.PointerBuffer.allocateDirect(n);}
     public static void memFree(CustomBuffer<?> b){if(b!=null)b.free();}
 
+    public static void memSet(CustomBuffer<?> b,int value){
+        if(!(b instanceof org.lwjgl.PointerBuffer))throw new UnsupportedOperationException("typed buffer");
+        memSet(memAddress(b),value,Math.multiplyExact(b.remaining(),8));
+    }
 }

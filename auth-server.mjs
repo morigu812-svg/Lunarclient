@@ -9,8 +9,8 @@ const scope='XboxLive.signin'
 const random=()=>randomBytes(32).toString('base64url')
 const sha=value=>createHash('sha256').update(value).digest('base64url')
 const cookie='__Host-kazu'
-const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',jar:'application/java-archive',woff2:'font/woff2',png:'image/png',svg:'image/svg+xml',txt:'text/plain'}
-const assets=new Set('index.html java25.html region.html jar.html app.js game.js play.js lucide.js catalog.js style.css game.css dm.woff2 moon.svg winter.png themes.png boot25.jar region.jar jopt-simple-5.0.4.jar jopt-license.txt icons-license.txt font-license.txt'.split(' '))
+const types={wasm:'application/wasm',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',jar:'application/java-archive',woff2:'font/woff2',png:'image/png',svg:'image/svg+xml',txt:'text/plain'}
+const assets=new Set('naga.js naga_bg.wasm naga-license.txt webgpu.js index.html java25.html region.html jar.html app.js game.js play.js lucide.js catalog.js style.css game.css dm.woff2 moon.svg winter.png themes.png boot25.jar region.jar jopt-simple-5.0.4.jar jopt-license.txt icons-license.txt font-license.txt'.split(' '))
 async function profile(code,verifier,config,request){
  const call=async(url,body,token)=>{
   const form=body instanceof URLSearchParams

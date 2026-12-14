@@ -33,7 +33,7 @@ summary{cursor:pointer;min-height:48px;padding:12px 0;color:#b5eadf}button:disab
 <header><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M22 2A14 14 0 1 0 30 22Q20 26 15 17T22 2M23 5L25 10L30 12L25 14L23 19L21 14L16 12L21 10Z"/></svg> JAVA EDITION · 26.4</header>
 <h1>26.4 の ZIP を読み込む</h1>
 <p>iPad の「ファイル」で Minecraft-26.4-iPad-Full.zip を選んでください。解凍は不要です。以前の ZIP も使えます。</p>
-<aside style="margin-top:16px"><strong>現在は起動テストまでです</strong><p>本体の描画・音声クラスで波形と確認音を生成し、起動処理を調べます。ゲーム全体の描画・操作には未対応です。</p></aside>
+<aside style="margin-top:16px"><strong>現在は起動テストまでです</strong><p>本体の描画・音声クラスで波形と確認音を生成し、起動処理を調べます。拡張版では Vulkan の一部の描画命令を WebGPU で試し、利用できない場合は WebGL 2 で検査します。ゲーム全体の描画・操作には未対応です。</p></aside>
 <a href="region.html">ゲストで保存済みの地形を編集（元データは変更しません） →</a>
 <section>
 <div id="identity" hidden>
@@ -54,10 +54,10 @@ summary{cursor:pointer;min-height:48px;padding:12px 0;color:#b5eadf}button:disab
 <div class="controls"><button id="run">テストを実行</button></div></details><button hidden id="reset">リセット</button>
 <p role="status" id="status">ZIP の選択待ちです。</p>
 <canvas width="768" height="100" id="screen" aria-label="Java が生成した確認音の波形"></canvas>
-<div class="check"><span>Java バージョン</span><b id="java">未実行</b></div><div class="check"><span>描画</span><b id="gpu">未実行</b></div><div class="check"><span>Web Audio</span><b id="audio">未実行</b></div><div class="check"><span>起動クラスの読み込み</span><b id="entry">未実行</b></div><div class="check"><span>起動クラスの初期化</span><b id="init">未実行</b></div><div class="check"><span>起動処理の停止箇所</span><b id="call">未実行</b></div>
+<div class="check"><span>Java バージョン</span><b id="java">未実行</b></div><div class="check"><span>Vulkan 部分互換</span><b id="vk">拡張版 ZIP で検査</b></div><div class="check"><span>描画</span><b id="gpu">未実行</b></div><div class="check"><span>Web Audio</span><b id="audio">未実行</b></div><div class="check"><span>起動クラスの読み込み</span><b id="entry">未実行</b></div><div class="check"><span>起動クラスの初期化</span><b id="init">未実行</b></div><div class="check"><span>起動処理の停止箇所</span><b id="call">未実行</b></div>
 <button hidden id="hear">確認音を再生</button>
 </section>
-<footer><a href="./jar.html">← JAR の確認へ</a>　<a href="https://cheerpj.com/" rel="noreferrer">Built with CheerpJ</a>　<a href="./jopt-license.txt">jopt-simple 5.0.4</a></footer></main>
+<footer><a href="./jar.html">← JAR の確認へ</a>　<a href="https://cheerpj.com/" rel="noreferrer">Built with CheerpJ</a>　<a href="./naga-license.txt">Naga WASM 31.1.0</a>　<a href="./jopt-license.txt">jopt-simple 5.0.4</a></footer></main>
 <script>
 'use strict'
 const expectedSize=42626456
@@ -934,7 +934,17 @@ const webBindings={...extensions,
  }
 }
 
+let vkDispatch,vkFailure=''
 const ioNatives={...webBindings,
+ async Java_org_lwjgl_vulkan_WebGPUDriver_dispatch(lib,op,args,size,bytes,length){
+  try{
+   if(!vkDispatch){
+    const driver=await import('./webgpu.js?v=1')
+    vkDispatch=driver.backend(el('screen'),reason=>{if(!vkFailure)vkFailure=reason})
+   }
+   return await vkDispatch(String(op),size?new Int32Array(args.slice(-size)):new Int32Array(0),bytes,length)
+  }catch(e){vkFailure=String(e.message||e).slice(0,150);return -1}
+ },
  async Java_org_lwjgl_openal_AL10_control(lib,id,key,value){await controlSource(id,key,value)},
  async Java_org_lwjgl_openal_AL10_query(lib,id,key){
    if(key===0){const code=alError;alError=0;return code}
@@ -1075,9 +1085,9 @@ async function boot(pack=null){
   const loader=document.createElement('script')
   loader.src='https://cjrtnc.leaningtech.com/5.0/loader.js'
   await new Promise((yes,no)=>{loader.onload=yes;loader.onerror=()=>no(Error('CheerpJ を読み込めません'));document.head.appendChild(loader)})
-  const [bridge,jopt]=await Promise.all([bin('boot25.jar?v=gl5'),game?bin('jopt-simple-5.0.4.jar'):null])
+  const [bridge,jopt]=await Promise.all([bin('boot25.jar?v=vk1'),game?bin('jopt-simple-5.0.4.jar'):null])
   await cheerpjInit({version:25,natives:{...ioNatives,
-   async Java_kazu_Boot_report(lib,key,text,state){let msg=String(text);if(String(key)==='call'){if(msg.includes('brigadier'))msg='Brigadier が必要です';if(msg.includes('MissingRequiredOptionsException'))msg='起動引数の確認まで到達 · 正規認証が必要です'}mark(String(key),msg,state)},
+   async Java_kazu_Boot_report(lib,key,text,state){let msg=String(text);if(String(key)==='vk'&&state<0&&vkFailure)msg=vkFailure;if(String(key)==='call'){if(msg.includes('brigadier'))msg='Brigadier が必要です';if(msg.includes('MissingRequiredOptionsException'))msg='起動引数の確認まで到達 · 正規認証が必要です'}mark(String(key),msg,state)},
    async Java_kazu_Boot_geometry(lib,data,count){await draw(data,count)},
    async Java_kazu_Boot_pcm(lib,data,hz,n){await sound(data,hz,n)}
   }})

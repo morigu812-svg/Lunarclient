@@ -17,6 +17,7 @@ public final class PointerBuffer extends CustomBuffer<PointerBuffer> {
     public long address0(){return address;}
     public long get(){check();return view.get();}
     public long get(int i){check();return view.get(i);}
+    public PointerBuffer put(int index,long p){check();view.put(index,p);return this;}
     public PointerBuffer put(long p){check();view.put(p);return this;}
     public PointerBuffer put(ByteBuffer src){return put(copy(src));}
     public PointerBuffer put(int i,ByteBuffer src){view.put(i,copy(src));return this;}

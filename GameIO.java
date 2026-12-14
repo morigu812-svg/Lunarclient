@@ -19,7 +19,14 @@ public final class GameIO {
         int length=Math.multiplyExact(format.getVertexSize(),state.vertexCount());
         if(buffer.remaining()!=length)throw new IllegalArgumentException("mesh size");
         if(useGL){
-            CanvasGL.draw(buffer,state.vertexCount(),state.indexCount(),quads);
+            try{
+                int hits=CanvasVK.draw(buffer.duplicate(),state.vertexCount(),state.indexCount(),quads);
+                Boot.report("vk","SPIR-V → WGSL · "+hits+" / 768 px",1);
+                Boot.report("gpu","WebGPU · 直接・間接描画 · "+state.vertexCount()+" 頂点",1);
+            }catch(Throwable e){
+                Boot.report("vk",Boot.cause(e),-1);
+                CanvasGL.draw(buffer,state.vertexCount(),state.indexCount(),quads);
+            }
             return;
         }
         byte[] bytes=new byte[length];

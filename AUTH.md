@@ -22,6 +22,24 @@ Microsoft の認可コードを PKCE とともに交換し、Xbox、XSTS、Minec
 
 ## 未対応部分
 
-ゲームへの認証済みセッションの引き渡し、アセットの取り込み、SDL の初期化や画面管理の一部、デスクトップ用シェーダーとバッファーの変換の一部、Vulkan ドライバーの実装などが残っています。ゲームのメニューやワールドは開けません。
+ゲームへの認証済みセッションの引き渡し、アセットの取り込み、SDL の初期化や画面管理の一部、デスクトップ用シェーダーとバッファーの変換の一部、Vulkan の汎用パイプラインや複数のレンダーパスなどが残っています。ゲームのメニューやワールドは開けません。
 
 `node auth.test.mjs` は外部に接続せず模擬応答で認証を検証します。`node runtime.test.cjs` は入力イベントと音声キューを検証します。`node bridge.test.cjs` は模擬デバイス通知、間接描画の引数、配列の境界、シェーダー変換の一部を検証します。
+
+## Vulkan と WebGPU の検査
+
+拡張版の ZIP では、SDLVulkan のサービスプロバイダーから WebGPU を初期化します。ブラウザ専用の Java と JavaScript による部分実装です。OS の Vulkan ドライバーや、任意のネイティブライブラリはロードしません。
+
+- GameIO が 26.4 の BufferBuilder で確認音の波形を作り、CanvasVK が POSITION_COLOR の頂点を VMA の一時マッピングで転送します。VMA はホスト側から書き込む頂点・インデックス・間接描画バッファに限定しています。
+- ProbeShader はこの検査用に作ったシェーダーです。[naga-wasm 31.1.0](https://github.com/kekkon-nexus/naga-wasm) の JS と WASM を同梱し、SPIR-V を検証して WGSL に変換します。ライセンスは naga-license.txt にあります。
+- 単一のキュー、RGBA8 の描画先、専用の描画パイプラインを使用します。描画結果の左半分は直接描画、右半分は間接描画です。中央の行で色が付いた画素数を調べ、WebGPU のキャンバスから表示用の画面に転送します。WebGPU が使えない場合は WebGL 2 の検査に移ります。
+- Vulkan のメソッド定義数にはデータ構造の読み書きも含みます。ゲームの描画処理全体を動かした実績ではありません。任意のシェーダーや記述子セット、画像やメモリの一般的な割り当て、複数のキューや未完了の操作を待つ処理などに制限があります。
+
+### ビルドと検査
+
+Java 25 のコンパイラで、手元の正規クライアントと依存 JAR をクラスパスに指定します。ルートの Java ファイルから Region.java、Check.java、CommandCheck.java、VulkanCheck.java を除外して空の出力ディレクトリへコンパイルします。出力ディレクトリ内に次のサービス登録ファイルを UTF-8（BOM なし）で作り、出力ディレクトリの中身だけを boot25.jar にまとめます。
+
+- ファイル名は `META-INF/services/org.lwjgl.sdl.SDLVulkan$Driver` です。
+- 内容は `org.lwjgl.vulkan.WebGPUDriver` の 1 行です。
+
+同じクラスパスの先頭に boot25.jar を入れ、テスト用の Java ファイルを別にコンパイルします。org.lwjgl.vulkan.CommandCheck はコマンド記録、範囲外の入力、セマフォを検査します。VulkanCheck はブラウザ外でドライバーが誤って有効にならないことを検査します。Node.js 24 の `node webgpu.test.mjs` は同梱の WASM による変換と、不正なシェーダーや描画引数の拒否を検査します。GPU 出力は HTTPS または localhost の java25.html から拡張版 ZIP で検査します。

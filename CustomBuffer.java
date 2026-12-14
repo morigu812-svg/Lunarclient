@@ -12,6 +12,7 @@ public abstract class CustomBuffer<T extends CustomBuffer<T>> {
     public boolean hasRemaining(){return view.hasRemaining();}
     public int limit(){return view.limit();}
     public T limit(int n){view.limit(n);return self();}
+    public T position(int i){view.position(i);return self();}
     public int position(){return view.position();}
     public T flip(){view.flip();return self();}
     public T rewind(){view.rewind();return self();}

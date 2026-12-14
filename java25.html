@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Java 25 実行テスト | KazuClient</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 75% 0,#23385e 0,transparent 60%),#0c1425;color:#f2f8ff;font:16px/1.65 system-ui,-apple-system,"Yu Gothic UI",sans-serif;overflow-wrap:anywhere}
+main{max-width:760px;margin:auto;padding:clamp(18px,5vw,44px) max(18px,env(safe-area-inset-left)) calc(28px + env(safe-area-inset-bottom))}
+nav,header,.check,label,button{display:flex;align-items:center;gap:12px}nav{justify-content:space-between;margin-bottom:28px}nav b{letter-spacing:1.4px;font-size:14px}a{display:inline-flex;align-items:center;min-height:44px;color:#b5eadf;text-decoration:none;font-size:14px}
+header{gap:14px;color:#86ebd5;font-weight:bold;font-size:14px;letter-spacing:1px}svg{flex:none}h1{font-size:clamp(25px,4.3vw,33px);line-height:1.36;margin:12px 0}
+p{margin:8px 0;color:#c2cede}section{margin:22px 0 16px;padding:clamp(16px,4vw,28px);background:#131f34;border:1px solid #384962;border-radius:20px;box-shadow:0 20px 60px #02071238}
+#drop{border:1px dashed #6282a1;display:grid;place-items:center;text-align:center;padding:24px 10px;border-radius:13px;background:#0d182b}#drop.over{border-color:#64dec7;background:#13434c}
+label,button{position:relative;justify-content:center;min-height:50px;border-radius:10px;color:#092524;background:#7be6ce;border:0;font:inherit;font-weight:bold;padding:10px 20px;cursor:pointer;touch-action:manipulation}
+label:focus-within,button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:4px}input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+small{font-size:14px;display:block;color:#b6c6d9;margin-top:10px}#fileText{font-weight:600;margin:16px 0 8px}
+.check{padding:13px 0;justify-content:space-between;gap:14px;border-top:1px solid #ffffff18}.check span{font-size:14px;color:#bad0e4}.check b{font-size:15px;text-align:right}b[data-state=ok]{color:#7fe7ce}b[data-state=error],#fileText[data-state=error]{color:#ffbe94}
+aside{padding:15px 18px;background:#262636;border-radius:12px;border-left:3px solid #ffbe94}aside strong{color:#ffceac}aside p{font-size:14px;margin-bottom:0}
+button{background:#2c405b;color:#eff6ff;min-height:44px;padding:8px 15px;font-size:14px}
+#retry[hidden]{display:none}footer{font-size:13px;color:#93aaca;margin-top:21px}
+@media(max-width:450px){nav{margin-bottom:13px}.check{align-items:flex-start;flex-direction:column;gap:2px}.check b{text-align:left}#drop{padding:18px 8px}}
+
+[hidden]{display:none!important}#screen{display:block;width:100%;height:auto;background:#0d1729;border-radius:12px}
+summary{cursor:pointer;min-height:48px;padding:12px 0;color:#b5eadf}button:disabled{opacity:.55}#run{background:#7be6ce;color:#092524;min-height:50px;font-size:16px}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
+#status[data-state=error]{color:#ffbe94}
+</style>
+</head><body><main>
+<nav><b>KazuClient</b><a href="./">← メニューへ</a></nav>
+<header><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M22 2A14 14 0 1 0 30 22Q20 26 15 17T22 2M23 5L25 10L30 12L25 14L23 19L21 14L16 12L21 10Z"/></svg> JAVA EDITION · 26.4</header>
+<h1>Java 25 実行テスト</h1>
+<p>この端末で Java を実行し、描画と音声を確かめます。26.4.jar を選ぶと、ゲームの起動クラスの初期化と起動引数の確認まで試します。</p>
+<aside style="margin-top:16px"><strong>ゲームのプレイには未対応です</strong><p>ここで動くのは検証用の Java プログラムです。ゲーム用の描画・音声ライブラリはまだ動作しません。</p></aside>
+<section>
+<div id="drop"><label>26.4.jar を選ぶ（任意）<input type="file" id="pick" aria-label="26.4.jar を選ぶ"></label>
+<small id="fileText">未選択</small></div>
+<details><summary>追加ライブラリを選ぶ（任意）</summary><p>起動処理の検査に使うファイルです。端末内の一致するものだけを読み込みます。認証情報は入力しないでください。</p><label>ライブラリを追加<input id="extra" type="file" multiple aria-label="ライブラリを追加"></label><small id="counts"></small><ul style="font-size:13px" id="names"></ul></details>
+<small>実行時に CheerpJ の公式 CDN から Java を取得します。選択した JAR は端末内で処理し、アップロードしません。</small>
+<div class="controls"><button id="run">テストを実行</button><button hidden id="reset">リセット</button></div>
+<p role="status" id="status">ファイルを選ばずに実行できます。</p>
+<canvas width="768" height="100" id="screen" aria-label="Java が生成した確認音の波形"></canvas>
+<div class="check"><span>Java バージョン</span><b id="java">未実行</b></div><div class="check"><span>WebGPU 描画</span><b id="gpu">未実行</b></div><div class="check"><span>Web Audio</span><b id="audio">未実行</b></div><div class="check"><span>起動クラスの読み込み</span><b id="entry">未実行</b></div><div class="check"><span>起動クラスの初期化</span><b id="init">未実行</b></div><div class="check"><span>起動処理の停止箇所</span><b id="call">未実行</b></div>
+<button hidden id="hear">確認音を再生</button>
+</section>
+<footer><a href="./jar.html">← JAR の確認へ</a>　<a href="https://cheerpj.com/" rel="noreferrer">Built with CheerpJ</a>　<a href="./jopt-license.txt">jopt-simple 5.0.4</a></footer></main>
+<script>
+'use strict'
+const expectedSize=42626456
+const expectedHash='14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3'
+const decode=new TextDecoder()
+async function verifyFile(file){
+ if(file.size!==expectedSize)throw Error('26.4 正式版とファイルサイズが異なります。')
+ if(!globalThis.crypto?.subtle)throw Error('このブラウザでは照合できません。HTTPS で開いてください。')
+ const bytes=await file.arrayBuffer()
+ const hex=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')
+ if(hex!==expectedHash)throw Error('ファイル内容が 26.4 正式版と一致しません。')
+ return bytes
+}
+'use strict'
+const el=id=>document.getElementById(id)
+const mark=(id,value,state=0)=>{const node=el(id);node.textContent=value;node.dataset.state=state>0?'ok':state<0?'error':''}
+const allowed={"netty-transport-4.2.19.Final.jar":["d82d4e200456b8c5d8a1647a3724603f80616e5b35b9ada6e7a20d048f175075",552273],"authlib-13.0.85.jar":["2f1ea4749c4ac87004d4c25abcb7e77bb96757c9c2c3f3e6b7da42e5b65578f1",187070],"log4j-api-2.26.0.jar":["820de7bbaf430eaf2e3e5ccb92f23e2085797c5ac4d4f7fc6c8b660fbefa1dbc",351126],"guava-33.8.0-jre.jar":["97b79ec3f2c0a6313a0c2df51ce1abdf8907e6531803467b81efcaaf99b35161",3070217],"netty-codec-base-4.2.19.Final.jar":["5702c8097cc81e939dd12e5b39ac2e81f83737c320f6f4d88553577842f9ceb6",155753],"datafixerupper-11.0.22.jar":["64f8da47cad7238108239785eaf15368db9e621ce78b2add3eb0a9adb7cd101e",763614],"joml-1.10.9.jar":["feca4db853371704338621c120acc5cc32300d8af635fa42414b6213301e216b",814581],"commons-lang3-3.22.0.jar":["2ea88052c8662bf51874f4159467ba24b040b22dfd54d2596e11936896c76192",764703],"netty-common-4.2.19.Final.jar":["22fa74761f6e35c8c88972f35cf65664566b922dd73d3424528e97c34278fa79",904505],"logging-1.7.12.jar":["3c7ac9742fa98c773275379eb1046c048b5d2ee989152a8c69e7ba696c3f8538",19540],"netty-buffer-4.2.19.Final.jar":["863f09b46cfe7d83872c9499086b9681cd9878c30a319d9f1f3a681bbfb0b12f",378371],"slf4j-api-2.0.20.jar":["7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439",70255],"fastutil-8.5.19.jar":["c767a6bdcb7cb52fe1315ca1f4891389a75e63b2a15a6629865d7740dd3a8cf2",23977871],"gson-2.15.0.jar":["96d3dd843dc2911de01cdabcd50064cb9e860353102a0a78c96fd833d396fc7d",316396],"failureaccess-1.0.3.jar":["cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb",10763],"brigadier-1.3.11.jar":["9d09cf4819de83dfcd38bcb212d5f2227131791cef3abbfca3321d6fb2b9a64d",80151]}
+const chosen=new Map()
+function list(){
+ el("names").replaceChildren()
+ for(const name of Object.keys(allowed).sort()){
+   const li=document.createElement('li')
+   li.textContent=(chosen.has(name)?'選択済み · ':'')+name
+   el('names').append(li)
+ }
+ mark('counts',chosen.size+' / '+Object.keys(allowed).length+' 件を選択')
+}
+el('extra').onchange=()=>{
+ const files=Array.from(el('extra').files)
+ for(const f of files)if(Object.hasOwn(allowed,f.name))chosen.set(f.name,f)
+ list()
+ if(files.some(f=>!Object.hasOwn(allowed,f.name)))el('counts').textContent+=' · 対象外は除外しました'
+ el('extra').value=''
+}
+list()
+async function validated(){
+ const libs=[]
+ for(const [name,file] of chosen){
+   const [sha,size]=allowed[name]
+   if(file.size!==size)throw Error(name+' のサイズが一致しません')
+   const bytes=new Uint8Array(await file.arrayBuffer())
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')
+   if(hash!==sha)throw Error(name+' の内容が一致しません')
+   libs.push(bytes)
+ }
+ return libs
+}
+let samples,rate,ctx
+async function draw(data,count){
+ let device,buffer
+ try{
+  const adapter=await navigator.gpu?.requestAdapter()
+  if(!adapter)throw Error('WebGPU が利用できません')
+  device=await adapter.requestDevice()
+  device.pushErrorScope('validation')
+  const context=el('screen').getContext('webgpu')
+  const format=navigator.gpu.getPreferredCanvasFormat()
+  context.configure({device,format,usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC})
+  const module=device.createShaderModule({code:`
+   struct Out { @builtin(position) pos: vec4f, @location(0) u: f32 }
+   @vertex fn vs(@location(0) xy:vec2f)->Out {return Out(vec4f(xy,0.,1.),xy.x*.5+.5);}
+   @fragment fn fs(i:Out)->@location(0) vec4f {
+    return vec4f(mix(vec3f(.34,.59,1.),vec3f(.39,1.,.75),i.u),1.);
+   }`})
+  const pipeline=device.createRenderPipeline({
+    layout:'auto',vertex:{module,entryPoint:'vs',buffers:[{arrayStride:8,attributes:[{format:'float32x2',offset:0,shaderLocation:0}]}]},
+    fragment:{module,entryPoint:'fs',targets:[{format}]},primitive:{topology:'triangle-list'}
+  })
+  const verts=device.createBuffer({size:count*8,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST})
+  device.queue.writeBuffer(verts,0,new Float32Array(data.slice(-count*2)))
+  const tex=context.getCurrentTexture()
+  const cmd=device.createCommandEncoder()
+  const pass=cmd.beginRenderPass({colorAttachments:[{view:tex.createView(),loadOp:'clear',clearValue:[.05,.09,.16,1],storeOp:'store'}]})
+  pass.setPipeline(pipeline);pass.setVertexBuffer(0,verts);pass.draw(count);pass.end()
+  buffer=device.createBuffer({size:tex.width*4,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+  cmd.copyTextureToBuffer({texture:tex,origin:[0,tex.height/2,0]},{buffer,bytesPerRow:tex.width*4},[tex.width,1,1])
+  device.queue.submit([cmd.finish()])
+  const err=await device.popErrorScope()
+  if(err)throw Error(err.message)
+  await buffer.mapAsync(GPUMapMode.READ)
+  const row=new Uint8Array(buffer.getMappedRange())
+  let hits=0
+  for(let i=1;i<row.length;i+=4)if(row[i]>100)hits++
+  if(hits<tex.width*.45||hits>tex.width*.9)throw Error('描画結果が一致しません')
+  buffer.unmap();verts.destroy()
+  mark('gpu',count+' 頂点 · 読み出し成功',1)
+ }catch(e){mark('gpu',e.message,-1)}
+ finally{buffer?.destroy()}
+}
+async function sound(data,hz,n){
+ try{
+  const offline=new OfflineAudioContext(1,n,hz)
+  const clip=offline.createBuffer(1,n,hz)
+  const src=offline.createBufferSource()
+  clip.copyToChannel(new Float32Array(data.slice(-n)),0)
+  src.buffer=clip
+  const gain=offline.createGain();gain.gain.value=.5
+  src.connect(gain).connect(offline.destination);src.start()
+  const out=(await offline.startRendering()).getChannelData(0)
+  let peak=0
+  for(const f of out)peak=Math.max(peak,Math.abs(f))
+  if(!(peak>.05&&peak<.1))throw Error('音声レベルが一致しません')
+  samples=out.slice();rate=hz
+  mark('audio',hz/1000+' kHz · PCM 変換成功',1);el('hear').hidden=false
+ }catch(e){mark('audio',e.message,-1)}
+}
+el('hear').onclick=async()=>{
+ try{
+   ctx??=new AudioContext()
+   await ctx.resume()
+   const b=ctx.createBuffer(1,samples.length,rate)
+   b.copyToChannel(samples,0)
+   const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start()
+ }catch{mark('audio','再生できませんでした',-1)}
+}
+async function bin(path){
+ const response=await fetch(path,{cache:'no-cache'})
+ if(!response.ok)throw Error(path+' の読み込みに失敗しました')
+ return new Uint8Array(await response.arrayBuffer())
+}
+async function boot(){
+ const f=el('pick').files[0]
+ el('run').disabled=true;el('pick').disabled=true
+ let game,libs=[]
+ el('extra').disabled=true
+ if(!f && chosen.size){mark('status','ライブラリを使用するには 26.4.jar を選択してください。',-1);for(const id of ['pick','extra','run'])el(id).disabled=false;return}
+ if(f)try{
+   mark('status','26.4.jar を照合中…')
+   game=new Uint8Array(await verifyFile(f));libs=await validated()
+ }catch(e){
+   mark('status',e.message,-1);chosen.clear();list();el('extra').disabled=false;el('run').disabled=false;el('pick').disabled=false;return
+ }
+ const timer=setTimeout(()=>{mark('status','読み込みに時間がかかっています。再試行するにはページを再読み込みしてください。')},60000)
+ try{
+  mark('status','Java 25 を読み込み中…')
+  const loader=document.createElement('script')
+  loader.src='https://cjrtnc.leaningtech.com/5.0/loader.js'
+  await new Promise((yes,no)=>{loader.onload=yes;loader.onerror=()=>no(Error('CheerpJ を読み込めません'));document.head.appendChild(loader)})
+  const [bridge,jopt]=await Promise.all([bin('boot25.jar'),game?bin('jopt-simple-5.0.4.jar'):null])
+  await cheerpjInit({version:25,natives:{
+   async Java_kazu_Boot_report(lib,key,text,state){let msg=String(text);if(String(key)==='call'){if(msg.includes('brigadier'))msg='Brigadier が必要です';if(msg.includes('MissingRequiredOptionsException'))msg='起動引数の確認まで到達 · 正規認証が必要です'}mark(String(key),msg,state)},
+   async Java_kazu_Boot_geometry(lib,data,count){await draw(data,count)},
+   async Java_kazu_Boot_pcm(lib,data,hz,n){await sound(data,hz,n)}
+  }})
+  mark('status','Java コードを実行中…')
+  const cp=[]
+  const add=(name,data)=>{const path='/str/'+name+'.jar';cheerpOSAddStringFile(path,data);cp.push(path)}
+  add('boot',bridge)
+  if(game){add('jopt',jopt);libs.forEach((lib,i)=>add('lib'+i,lib));add('client',game)}
+  const result=await cheerpjRunMain('kazu.Boot',cp.join(':'),...(game?['client']:[]))
+  if(el('call').textContent.includes('確認中'))mark('call','Java が終了しました（'+result+'）',-1)
+  if(el('call').dataset.state==='error'){mark('status','起動処理が停止しました。ゲームは起動していません。',-1);return}
+  if(result!==0||el('java').dataset.state!=='ok')throw Error('Java の終了コード '+result)
+  mark('status',game?'クラスの検査を終了しました。ゲームは起動していません。':'Java の動作確認を終了しました。')
+ }catch(e){mark('status',String(e.message||e).slice(0,220),-1)}
+ finally{clearTimeout(timer);el('reset').hidden=false}
+}
+el('reset').onclick=()=>location.reload()
+el('pick').onchange=()=>{mark('fileText',el('pick').files[0]?.name||'未選択')}
+el('run').onclick=boot
+</script></body></html>

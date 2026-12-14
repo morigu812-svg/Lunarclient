@@ -5,6 +5,16 @@ import java.nio.ByteOrder;
 // Web Audio handles are independent of the JVM. Only static PCM is supported.
 public final class AL10 {
     private static int next=1;
+    private static native void vector(int id,int key,float x,float y,float z);
+    public static void alSourcefv(int id,int key,float[] v){vector(id,key,v[0],v[1],v[2]);}
+    public static void alSource3f(int id,int key,float x,float y,float z){vector(id,key,x,y,z);}
+    public static void alListener3f(int key,float x,float y,float z){vector(0,key,x,y,z);}
+    public static void alListenerfv(int key,float[] v){
+        if(key==0x100f){
+            vector(0,key,v[0],v[1],v[2]);
+            vector(0,-key,v[3],v[4],v[5]);
+        }else vector(0,key,v[0],v[1],v[2]);
+    }
     private static native void control(int src,int key,float value);
     private static native int query(int src,int key);
     private static native void upload(int id,float[] pcm,int frames,int channels,int rate);

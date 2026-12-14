@@ -32,14 +32,14 @@ summary{cursor:pointer;min-height:48px;padding:12px 0;color:#b5eadf}button:disab
 <nav><b>KazuClient</b><a href="./">← メニューへ</a></nav>
 <header><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M22 2A14 14 0 1 0 30 22Q20 26 15 17T22 2M23 5L25 10L30 12L25 14L23 19L21 14L16 12L21 10Z"/></svg> JAVA EDITION · 26.4</header>
 <h1>26.4 の ZIP を読み込む</h1>
-<p>iPad の「ファイル」から Minecraft-26.4-iPad.zip を選ぶと、本体とライブラリ 16 件をまとめて読み込み、起動テストを始めます。解凍は不要です。</p>
-<aside style="margin-top:16px"><strong>現在は起動テストまでです</strong><p>ZIP から描画・音声クラスを読み込み、確認用の波形と音で動作を調べます。ログインやワールドの描画には未対応です。</p></aside>
+<p>iPad の「ファイル」で Minecraft-26.4-iPad-Full.zip を選んでください。解凍は不要です。以前の ZIP も使えます。</p>
+<aside style="margin-top:16px"><strong>現在は起動テストまでです</strong><p>本体の描画・音声クラスで波形と確認音を生成し、起動処理を調べます。Microsoft ログインとゲーム全体の描画・操作には未対応です。</p></aside>
 <a href="region.html">ゲストで保存済みの地形を編集（元データは変更しません） →</a>
 <section>
 <div id="drop"><label id="packLabel">ZIP を選んでテスト<input type="file" id="pack" accept=".zip,application/zip" aria-label="ZIP を選んでテスト"></label>
 <progress id="meter" aria-label="照合済みファイル数" hidden value="0" max="17"></progress>
-<small id="packName">26.4.jar ＋ ライブラリ 16 件</small></div>
-<small>ZIP は端末内で処理し、アップロードしません。Java の実行環境は CheerpJ の公式 CDN から取得します。</small>
+<small id="packName">26.4.jar ＋ ライブラリ 54 件（旧版は 16 件）</small></div>
+<small>ZIP は端末内で処理し、アップロードしません。Java の実行環境は CheerpJ の公式 CDN から取得します。拡張版ではログ出力用の 2 件も照合しますが、起動テストでは有効にしません。</small>
 <details id="manual"><summary>JAR を個別に選ぶ・Java だけを試す</summary>
 <div><label>26.4.jar を選ぶ（任意）<input type="file" id="pick" aria-label="26.4.jar を選ぶ"></label>
 <small id="fileText">未選択</small></div>
@@ -48,7 +48,7 @@ summary{cursor:pointer;min-height:48px;padding:12px 0;color:#b5eadf}button:disab
 <div class="controls"><button id="run">テストを実行</button></div></details><button hidden id="reset">リセット</button>
 <p role="status" id="status">ZIP の選択待ちです。</p>
 <canvas width="768" height="100" id="screen" aria-label="Java が生成した確認音の波形"></canvas>
-<div class="check"><span>Java バージョン</span><b id="java">未実行</b></div><div class="check"><span>WebGPU 描画</span><b id="gpu">未実行</b></div><div class="check"><span>Web Audio</span><b id="audio">未実行</b></div><div class="check"><span>起動クラスの読み込み</span><b id="entry">未実行</b></div><div class="check"><span>起動クラスの初期化</span><b id="init">未実行</b></div><div class="check"><span>起動処理の停止箇所</span><b id="call">未実行</b></div>
+<div class="check"><span>Java バージョン</span><b id="java">未実行</b></div><div class="check"><span>描画</span><b id="gpu">未実行</b></div><div class="check"><span>Web Audio</span><b id="audio">未実行</b></div><div class="check"><span>起動クラスの読み込み</span><b id="entry">未実行</b></div><div class="check"><span>起動クラスの初期化</span><b id="init">未実行</b></div><div class="check"><span>起動処理の停止箇所</span><b id="call">未実行</b></div>
 <button hidden id="hear">確認音を再生</button>
 </section>
 <footer><a href="./jar.html">← JAR の確認へ</a>　<a href="https://cheerpj.com/" rel="noreferrer">Built with CheerpJ</a>　<a href="./jopt-license.txt">jopt-simple 5.0.4</a></footer></main>
@@ -65,11 +65,12 @@ async function verifyFile(file){
  if(hex!==expectedHash)throw Error('ファイル内容が 26.4 正式版と一致しません。')
  return bytes
 }
-// Client-side ZIP reader. Only the exact 17 expected members may be mounted.
+// Mount only a complete original or extended set.
+const extraAllowed={"lz4-java-1.12.1-mojang.jar":["a810a2a0c9f06dfb0a654fdc95d4c065336e71118bc794c7f04b3f4f39e72a3e",911015],"java-objc-bridge-1.1.jar":["77e34a13bccffc6c8b1a0e3ed46ddb0ea7dd56f2104ecdfacaaec9e4054ac332",1330045],"azure-json-1.4.0.jar":["c50bc998cd1a6c689f8644b51c206217bf2da09d5b949e777490a60290cc3a0d",325945],"oshi-common-7.7.2.jar":["69964db6f04ea5edcbd6615b555794aa9a7c9afa6475f0c9e48b3ca93a36ae51",1108843],"oshi-core-ffm-7.7.2.jar":["c055bb16f6e7f17110321bf7dd0f0d31b8b96ced08ec11bfd7d40e3899d685db",720861],"icu4j-78.3.jar":["e962c1758d9659ea1e1fbab99c58683f654d304e1126ace19aaabfe39e0edb25",15156073],"msal4j-1.24.1.jar":["12e62f79d1a71d176a41c168c0587f8167f0add99b78f006f39595bd7242aebe",396486],"blocklist-1.0.10.jar":["830bfd639c8db49236bbd8e45d3a2b8c96c56ff654a10118654958a6235d4c44",964],"jtracy-1.14.42.jar":["721bff502a9664d689d781ab7bfed19330606c2e1ef6b8e4d59fba67e7e765da",14292],"patchy-2.2.10.jar":["16d70e7968b45caffc81576268eb000f473fb60bf257182d3447dea8ec919d5a",4439],"text2speech-1.19.12.jar":["63769a6f662ad8943adf6be14a45e375d76a567d7ba50c2a7f1f95082c93b816",14009],"commons-codec-1.23.0.jar":["47504a3ce71d73a1b0af07675546b8d8c5af87f82ef12b6381f9eb3c17dd5a5b",440773],"commons-io-2.22.0.jar":["2b9a7b1f726fb86216dbd2c8321eabe0221dbd5b1be81c18e1cb53811b104758",609182],"netty-codec-compression-4.2.19.Final.jar":["8935c51c7217780ae56d178c938b50ea5729b1e088cf3c2568674e331665554c",237578],"netty-codec-http-4.2.19.Final.jar":["7c28809a4f527746fbce2369f5ac5d5fcef45cfe9da21aa3dd9d3f6bdf00cbe0",683174],"netty-handler-4.2.19.Final.jar":["8b469cf23ddf21ba84291f4dff470d2277a28deac95e7084b0ff2ce853e58276",590897],"netty-resolver-4.2.19.Final.jar":["3ded47536faeb3c4c544a84871d82f461511589afb2a892a180ca425f281363e",32977],"netty-transport-classes-epoll-4.2.19.Final.jar":["4d96ba8dd98ace998f6ae7bfe53ae9e581bd92ad2f7ebe5bd994d1a24306db7e",159425],"netty-transport-classes-kqueue-4.2.19.Final.jar":["e1decb5bf69a45118dd8b7fa7ac815462275c5055f75959b7a8d5383196b9ae9",117030],"netty-transport-native-unix-common-4.2.19.Final.jar":["341e91b8e69e6b7d92c353c845ffd91f34e921b7186254c176a64c7089b3e721",46874],"jna-platform-5.19.1-mojang.jar":["e3e8af079575128cbbd8c69e39564d12ba3010ab33f87ff4bcd383294474bf53",1416385],"jna-5.19.1-mojang.jar":["2ce5fab1e6e4b45533c9894e50c6067274b1540e045b31174de546dbc5f4cd78",1978723],"commons-compress-1.28.0.jar":["e1522945218456f3649a39bc4afd70ce4bd466221519dba7d378f2141a4642ca",1117221],"log4j-core-2.26.0.jar":["406bb3132c47a5d322e5c571feb0787ca84496469f346eb51f1ef2ee45499902",2015101],"log4j-slf4j2-impl-2.26.0.jar":["cfc1bddbd39e684b698ae968291d8a3b3a55ee0ec2ef3d3ea5c2336a9e151598",30211],"jorbis-0.0.17.jar":["e067f29a3701426b67ed973036949c6e58ca5bb53eef7240b2e71e286d252a9e",99701],"jspecify-1.0.1.jar":["070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66",3064],"lwjgl-freetype-3.4.3-mojang-2.15.0.jar":["bc04687e8fd103456c45e4febd3f325b4d9703a01b3b6c642277a6f7287b1829",469281],"lwjgl-jemalloc-3.4.3-mojang.jar":["e19864b967f3d9c62cb6e47b27158411189f512c1706d850c32b1e383fabe6c3",48140],"lwjgl-openal-3.4.3-mojang.jar":["7a64c91c3fa6922cc930cc204f54771d24f34135696ea64187ca42931a0b7eb1",154762],"lwjgl-opengl-3.4.3-mojang.jar":["7bfb60797eb58b01e00247d8ce342617368c1cbf116f61e2ec8a724a778491ad",955505],"lwjgl-sdl-3.4.3-mojang.jar":["270e155a6ea965c238c452c3441084274a6de79921c4072e9bc27c35a7a6fc58",990753],"lwjgl-shaderc-3.4.3-mojang.jar":["8066a8236308b058aa0bfb463fc0721ecbf1ebc3897962492936619f0c6788e9",153616],"lwjgl-spvc-3.4.3-mojang.jar":["38bce461aa9f38b3f2143f94101fe305ccea05c66443f996edb0ea119255fda3",150859],"lwjgl-stb-3.4.3-mojang.jar":["069a6658eefae96f1fd96aa13d1da4d89fc5c6c4bfee7916a9451f25a0596b74",143188],"lwjgl-vma-3.4.3-mojang.jar":["4a6cdc34d1da2aa74d27f945cd3c3a4c85413fce7b13332c01c0fcbe9fc3f083",110406],"lwjgl-vulkan-3.4.3-mojang.jar":["464ba94eac4419d7fbc39c43ad905058406b4b190c17e43ba497afd9045c5e69",8877623],"lwjgl-3.4.3-mojang.jar":["5ded9391e6116e10dc8fbd1b50ba91473a98fea026f50722d7b26cb592405814",1258859]}
 async function readPack(file,notify=()=>{}){
  const required={'26.4.jar':[expectedHash,expectedSize],...allowed}
  const check=(ok,message='ZIP が壊れているか、対応していない形式です。元の ZIP を選び直してください。')=>{if(!ok)throw Error(message)}
- check(file.size>=22&&file.size<=96*1024*1024,'Minecraft-26.4-iPad.zip を選んでください。')
+ check(file.size>=22&&file.size<=128*1024*1024,'26.4 の元の ZIP または拡張版 ZIP を選んでください。')
  const view=async(start,len)=>{
    check(start>=0&&start+len<=file.size)
    const buf=await file.slice(start,start+len).arrayBuffer()
@@ -82,7 +83,7 @@ async function readPack(file,notify=()=>{}){
  while(pos>=0&&(end.u32(pos)!==0x06054b50||pos+22+end.u16(pos+20)!==endSize))pos--
  check(pos>=0&&end.u16(pos+4)===0&&end.u16(pos+6)===0)
  const count=end.u16(pos+10),len=end.u32(pos+12),start=end.u32(pos+16)
- check(count===end.u16(pos+8)&&count<=32&&len<=65536&&start+len===file.size-endSize+pos)
+ check(count===end.u16(pos+8)&&count<=64&&len<=65536&&start+len===file.size-endSize+pos)
  const dir=await view(start,len)
  const members=new Map()
  let p=0
@@ -94,6 +95,7 @@ async function readPack(file,notify=()=>{}){
    check(!path.includes('\\')&&!path.includes('\0')&&!path.startsWith('/')&&!path.split('/').some(x=>x==='.'||x==='..'))
    if(!path.endsWith('/')){
      const name=path.split('/').pop()
+     if(Object.hasOwn(extraAllowed,name)&&!Object.hasOwn(required,name))Object.assign(required,extraAllowed)
      check(Object.hasOwn(required,name),'対象外のファイルが含まれています。元の ZIP を選んでください。')
      check(!members.has(name),name+' が重複しています。')
      const method=dir.u16(p+10),flags=dir.u16(p+8),packed=dir.u32(p+20),size=dir.u32(p+24),at=dir.u32(p+42)
@@ -186,8 +188,14 @@ function audioGraph(engine,clip,source){
  const player=engine.createBufferSource(),volume=engine.createGain()
  player.buffer=buffer;player.playbackRate.value=source.pitch;player.loop=source.loop
  volume.gain.value=source.gain
- player.connect(volume).connect(engine.destination)
- return {player,volume}
+ let panner
+ if(clip.channels===1){
+   panner=engine.createPanner();panner.panningModel='equalpower'
+   spatialize(engine,source,panner)
+   player.connect(panner).connect(volume)
+ }else player.connect(volume)
+ volume.connect(engine.destination)
+ return {player,volume,panner}
 }
 async function renderPCM(clip,source){
  const offline=new OfflineAudioContext(clip.channels,clip.frames,clip.hz)
@@ -197,9 +205,9 @@ async function renderPCM(clip,source){
  const out=rendered.getChannelData(0)
  let peak=0
  for(const f of out)peak=Math.max(peak,Math.abs(f))
- if(!(peak>.05&&peak<.1))throw Error('PCM の音量が一致しません。')
+ if(!(peak>.035&&peak<.1))throw Error('PCM の音量が一致しません。')
  samples=out.slice();rate=clip.hz
- mark('audio','Channel → Web Audio · '+clip.frames.toLocaleString('ja-JP')+' サンプル',1)
+ mark('audio','OpenAL → Web Audio · '+clip.frames.toLocaleString('ja-JP')+' サンプル',1)
  el('hear').hidden=false
 }
 async function controlSource(id,key,value){
@@ -233,6 +241,10 @@ async function controlSource(id,key,value){
    }
    break
   case 6:halt();source.offset=0;source.state=0x1014;break
+  case 0x202:source.relative=!!value;moveSound(source);break
+  case 0x1020:source.reference=value;moveSound(source);break
+  case 0x1021:source.rolloff=value;moveSound(source);break
+  case 0x1023:source.maxDistance=value;moveSound(source);break
   case 0x1009:source.buffer=value;break
   case 0x100a:source.gain=value;if(source.node)source.node.volume.gain.value=value;break
   case 0x1003:
@@ -246,7 +258,107 @@ async function controlSource(id,key,value){
   default:alError=0xa002
  }
 }
-const ioNatives={
+// A single SDL surface. Restrict GL handles to the active context.
+let surface,gl,serial=0
+const objects=new Map()
+function saveGL(obj){if(!obj)return 0;objects.set(++serial,obj);return serial}
+function getGL(n){if(n===0)return null;if(!objects.has(n))throw Error('GL handle');return objects.get(n)}
+const listenerPose={position:[0,0,0],forward:[0,0,-1],up:[0,1,0]}
+function spatialize(engine,source,panner){
+ const ear=engine.listener,pose=listenerPose
+ const at=source.position||[0,0,0]
+ const p=source.relative?at.map((v,i)=>v+pose.position[i]):at
+ if(ear.positionX){
+  for(const [i,k] of ['X','Y','Z'].entries()){
+   ear['position'+k].value=pose.position[i];ear['forward'+k].value=pose.forward[i];ear['up'+k].value=pose.up[i]
+   panner['position'+k].value=p[i]
+  }
+ }else{
+  ear.setPosition(...pose.position);ear.setOrientation(...pose.forward,...pose.up);panner.setPosition(...p)
+ }
+ panner.distanceModel='linear'
+ panner.refDistance=source.reference??1
+ panner.maxDistance=source.maxDistance??10000
+ panner.rolloffFactor=source.rolloff??0
+}
+function moveSound(source){if(source.node?.panner)spatialize(ctx,source,source.node.panner)}
+const webBindings={
+ async Java_org_lwjgl_sdl_SDLVideo_video(lib,op,a,b,title){
+  switch(op){
+   case 1:case 5:
+    if(a<1||b<1||a>8192||b>8192||a*b>16777216)return 0
+    surface=el('screen');surface.width=a;surface.height=b
+    if(op===1)surface.setAttribute('aria-label',String(title))
+    return 1
+   case 2:gl=surface.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true});return gl&&!gl.isContextLost()?1:0
+   case 3:if(!gl||gl.isContextLost())return 0;gl.flush();return 1
+   case 4:surface.setAttribute('aria-label',String(title));return 1
+   case 6:return surface.width
+   case 7:return surface.height
+   case 8:objects.clear();gl=null;return 1
+   default:return 0
+  }
+ },
+ async Java_org_lwjgl_opengl_GL33C_color(lib,r,g,b,a){gl.clearColor(r,g,b,a)},
+ async Java_org_lwjgl_opengl_GL33C_source(lib,id,source){gl.shaderSource(getGL(id),String(source))},
+ async Java_org_lwjgl_opengl_GL33C_upload(lib,target,bytes,n,usage){
+  gl.bufferData(target,new Uint8Array(bytes.slice(bytes.length-n)),usage)
+ },
+ async Java_org_lwjgl_opengl_GL33C_op(lib,code,a,b,c,d,e,f){
+  switch(code){
+   case 1:gl.viewport(a,b,c,d);break
+   case 2:gl.clear(a);break
+   case 3:return saveGL(gl.createShader(a))
+   case 4:gl.compileShader(getGL(a));break
+   case 5:return saveGL(gl.createProgram())
+   case 6:gl.attachShader(getGL(a),getGL(b));break
+   case 7:gl.linkProgram(getGL(a));break
+   case 8:gl.useProgram(getGL(a));break
+   case 9:return saveGL(gl.createBuffer())
+   case 10:gl.bindBuffer(a,getGL(b));break
+   case 11:gl.vertexAttribPointer(a,b,c,!!d,e,f);break
+   case 12:gl.enableVertexAttribArray(a);break
+   case 13:gl.drawElements(a,b,c,d);break
+   case 14:gl.drawArrays(a,b,c);break
+   case 15:return gl.getError()
+   case 16:gl.deleteBuffer(getGL(a));objects.delete(a);break
+   case 17:gl.deleteShader(getGL(a));objects.delete(a);break
+   case 18:gl.deleteProgram(getGL(a));objects.delete(a);break
+   case 19:return Number(gl.getShaderParameter(getGL(a),b))
+   case 20:return Number(gl.getProgramParameter(getGL(a),b))
+   case 21:gl.enable(a);break
+   case 22:gl.disable(a);break
+   case 23:gl.depthFunc(a);break
+   case 24:gl.depthMask(!!a);break
+   case 25:gl.blendFuncSeparate(a,b,c,d);break
+   case 26:gl.blendEquationSeparate(a,b);break
+   case 27:gl.activeTexture(a);break
+   case 28:return saveGL(gl.createTexture())
+   case 29:gl.bindTexture(a,getGL(b));break
+   case 30:gl.deleteTexture(getGL(a));objects.delete(a);break
+   default:throw Error('GL opcode')
+  }
+  return 0
+ },
+ async Java_kazu_CanvasGL_coverage(){
+  const data=new Uint8Array(surface.width*4)
+  gl.readPixels(0,surface.height>>1,surface.width,1,gl.RGBA,gl.UNSIGNED_BYTE,data)
+  let pixels=0
+  for(let i=1;i<data.length;i+=4)if(data[i]>100)pixels++
+  return pixels
+ },
+ async Java_org_lwjgl_openal_AL10_vector(lib,id,key,x,y,z){
+  const target=id?sources.get(id):listenerPose
+  if(!target){alError=0xa001;return}
+  if(key===0x1004)target.position=[x,y,z]
+  else if(!id&&key===0x100f)target.forward=[x,y,z]
+  else if(!id&&key===-0x100f)target.up=[x,y,z]
+  else{alError=0xa002;return}
+  if(id)moveSound(target);else sources.forEach(moveSound)
+ }
+}
+
+const ioNatives={...webBindings,
  async Java_org_lwjgl_openal_AL10_control(lib,id,key,value){await controlSource(id,key,value)},
  async Java_org_lwjgl_openal_AL10_query(lib,id,key){
    if(key===0){const code=alError;alError=0;return code}
@@ -361,11 +473,11 @@ async function boot(pack=null){
      mark('packName',pack.name)
      mark('status','ZIP の内容を確認中…')
      const files=await readPack(pack,(n,total)=>{
-       el('meter').value=n
+       el('meter').max=total;el('meter').value=n
        mark('status',n+' / '+total+' 件を照合しました')
      })
      game=files.game;libs=files.libs
-     mark('packName','17 / 17 件を照合済み · 26.4.jar ＋ ライブラリ 16 件',1)
+     mark('packName',(libs.length+1)+' 件を照合済み · 26.4.jar ＋ ライブラリ '+libs.length+' 件',1)
    }else if(f){
      mark('status','26.4.jar を照合中…')
      game=new Uint8Array(await verifyFile(f));libs=await validated()
@@ -376,13 +488,13 @@ async function boot(pack=null){
    lock(false);return
  }
  el('reset').hidden=false
- const timer=setTimeout(()=>{mark('status','読み込みに時間がかかっています。再試行するにはページを再読み込みしてください。')},60000)
+ const timer=setTimeout(()=>{mark('status','Java の処理が続いています。完了まで数分かかる場合があります。')},60000)
  try{
   mark('status','Java 25 を読み込み中…')
   const loader=document.createElement('script')
   loader.src='https://cjrtnc.leaningtech.com/5.0/loader.js'
   await new Promise((yes,no)=>{loader.onload=yes;loader.onerror=()=>no(Error('CheerpJ を読み込めません'));document.head.appendChild(loader)})
-  const [bridge,jopt]=await Promise.all([bin('boot25.jar?v=io1'),game?bin('jopt-simple-5.0.4.jar'):null])
+  const [bridge,jopt]=await Promise.all([bin('boot25.jar?v=gl2'),game?bin('jopt-simple-5.0.4.jar'):null])
   await cheerpjInit({version:25,natives:{...ioNatives,
    async Java_kazu_Boot_report(lib,key,text,state){let msg=String(text);if(String(key)==='call'){if(msg.includes('brigadier'))msg='Brigadier が必要です';if(msg.includes('MissingRequiredOptionsException'))msg='起動引数の確認まで到達 · 正規認証が必要です'}mark(String(key),msg,state)},
    async Java_kazu_Boot_geometry(lib,data,count){await draw(data,count)},
@@ -390,10 +502,20 @@ async function boot(pack=null){
   }})
   mark('status','Java コードを実行中…')
   const cp=[]
-  const add=(name,data)=>{const path='/str/'+name+'.jar';cheerpOSAddStringFile(path,data);cp.push(path)}
+  const add=(name,data,active=true)=>{const path='/str/'+name+'.jar';cheerpOSAddStringFile(path,data);if(active)cp.push(path)}
   add('boot',bridge)
-  if(game){add('jopt',jopt);libs.forEach((lib,i)=>add('lib'+i,lib));add('client',game)}
-  const result=await cheerpjRunMain('kazu.Boot',cp.join(':'),...(game?(libs.length===16?['client','io']:['client']):[]))
+  if(game){
+   add('jopt',jopt)
+   add('client',game);game=true
+   // Mount all verified jars. Keep desktop logging providers off the startup classpath.
+   const extraNames=Object.keys(extraAllowed)
+   libs.forEach((lib,i)=>{
+    const name=extraNames[i-Object.keys(allowed).length]
+    add('lib'+i,lib,!name||!name.startsWith('log4j-'))
+    libs[i]=null
+   })
+  }
+  const result=await cheerpjRunMain('kazu.Boot',cp.join(':'),...(game?(libs.length===54?['client','io','gl']:libs.length===16?['client','io']:['client']):[]))
   if(el('call').textContent.includes('確認中'))mark('call','Java が終了しました（'+result+'）',-1)
   if(el('call').dataset.state==='error'){mark('status','起動処理が停止しました。ゲームは起動していません。',-1);return}
   if(result!==0||el('java').dataset.state!=='ok')throw Error('Java の終了コード '+result)

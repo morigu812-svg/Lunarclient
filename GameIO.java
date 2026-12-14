@@ -17,11 +17,17 @@ public final class GameIO {
         ByteBuffer buffer=mesh.vertexBuffer();
         int length=Math.multiplyExact(format.getVertexSize(),state.vertexCount());
         if(buffer.remaining()!=length)throw new IllegalArgumentException("mesh size");
+        if(useGL){
+            CanvasGL.draw(buffer,state.vertexCount(),state.indexCount(),quads);
+            return;
+        }
         byte[] bytes=new byte[length];
         buffer.get(bytes);
         submit(bytes,state.vertexCount(),state.indexCount(),format.getVertexSize(),quads);
     }
-    public static void render(float[] bars){
+    private static boolean useGL;
+    public static void render(float[] bars,boolean gl){
+        useGL=gl;
         VertexFormat format=DefaultVertexFormat.POSITION_COLOR;
         try(var slab=new ByteBufferBuilder(8192)){
             BufferBuilder b=new BufferBuilder(slab,PrimitiveTopology.QUADS,format);
@@ -33,6 +39,11 @@ public final class GameIO {
             }
             try(MeshData mesh=b.buildOrThrow()){draw(mesh,format);}
         }
+    }
+    private static int sourceId(Channel c) throws Exception {
+        var field=Channel.class.getDeclaredField("source");
+        field.setAccessible(true);
+        return field.getInt(c);
     }
     public static void play(float[] samples,int rate) throws Exception {
         var create=Channel.class.getDeclaredMethod("create");
@@ -46,6 +57,8 @@ public final class GameIO {
             channel.attachStaticBuffer(sound);
             channel.setVolume(0.5f);
             channel.setPitch(1f);
+            channel.setRelative(true);
+            org.lwjgl.openal.AL10.alSourcefv(sourceId(channel),0x1004,new float[]{0f,0f,-1f});
             channel.setLooping(false);
             channel.play();
             if(!channel.playing())throw new IllegalStateException("source inactive");

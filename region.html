@@ -26,7 +26,7 @@ small{display:block;overflow-wrap:anywhere}.desc{margin:6px 0 20px}#open{width:1
 <h1>ゲストで地形を編集</h1>
 <p>26.4 のセーブデータから地表を読み、簡易色で立体表示します。ログイン不要で、地形のコピーに石を置いたり地表を削ったりできます。元のワールドは変更しません。編集は閉じると消えます。ゲーム本体のプレイには未対応です。</p>
 <section>
-<label>1　26.4 の ZIP を選ぶ<input type="file" id="zip" accept=".zip,application/zip" aria-label="26.4 の ZIP を選ぶ"></label><small id="zn" class="desc">前回の Minecraft-26.4-iPad.zip をそのまま使えます。</small>
+<label>1　26.4 の ZIP を選ぶ<input type="file" id="zip" accept=".zip,application/zip" aria-label="26.4 の ZIP を選ぶ"></label><small id="zn" class="desc">元の ZIP と拡張版（Full）の両方を使えます。</small>
 <label>2　地形ファイルを選ぶ<input type="file" id="mca" aria-label="地形ファイルを選ぶ"></label><small id="mn" class="desc">保存したワールドの region フォルダにある r.x.z.mca を選びます。ZIP には含まれていません。</small>
 <div hidden id="area"><small>表示したい位置をタップできます。枠内の最大 5 × 5 チャンクを読み込みます。</small><canvas id="map" width="320" height="320" aria-label="チャンクの選択範囲"></canvas></div>
 <button id="open" disabled>地形を表示</button><p id="status" role="status">ファイルは端末内で処理します。Java は CheerpJ から取得します。</p><button hidden id="retry">選び直す</button>
@@ -46,11 +46,12 @@ async function verifyFile(file){
  if(hex!==expectedHash)throw Error('ファイル内容が 26.4 正式版と一致しません。')
  return bytes
 }
-// Client-side ZIP reader. Only the exact 17 expected members may be mounted.
+// Mount only a complete original or extended set.
+const extraAllowed={"lz4-java-1.12.1-mojang.jar":["a810a2a0c9f06dfb0a654fdc95d4c065336e71118bc794c7f04b3f4f39e72a3e",911015],"java-objc-bridge-1.1.jar":["77e34a13bccffc6c8b1a0e3ed46ddb0ea7dd56f2104ecdfacaaec9e4054ac332",1330045],"azure-json-1.4.0.jar":["c50bc998cd1a6c689f8644b51c206217bf2da09d5b949e777490a60290cc3a0d",325945],"oshi-common-7.7.2.jar":["69964db6f04ea5edcbd6615b555794aa9a7c9afa6475f0c9e48b3ca93a36ae51",1108843],"oshi-core-ffm-7.7.2.jar":["c055bb16f6e7f17110321bf7dd0f0d31b8b96ced08ec11bfd7d40e3899d685db",720861],"icu4j-78.3.jar":["e962c1758d9659ea1e1fbab99c58683f654d304e1126ace19aaabfe39e0edb25",15156073],"msal4j-1.24.1.jar":["12e62f79d1a71d176a41c168c0587f8167f0add99b78f006f39595bd7242aebe",396486],"blocklist-1.0.10.jar":["830bfd639c8db49236bbd8e45d3a2b8c96c56ff654a10118654958a6235d4c44",964],"jtracy-1.14.42.jar":["721bff502a9664d689d781ab7bfed19330606c2e1ef6b8e4d59fba67e7e765da",14292],"patchy-2.2.10.jar":["16d70e7968b45caffc81576268eb000f473fb60bf257182d3447dea8ec919d5a",4439],"text2speech-1.19.12.jar":["63769a6f662ad8943adf6be14a45e375d76a567d7ba50c2a7f1f95082c93b816",14009],"commons-codec-1.23.0.jar":["47504a3ce71d73a1b0af07675546b8d8c5af87f82ef12b6381f9eb3c17dd5a5b",440773],"commons-io-2.22.0.jar":["2b9a7b1f726fb86216dbd2c8321eabe0221dbd5b1be81c18e1cb53811b104758",609182],"netty-codec-compression-4.2.19.Final.jar":["8935c51c7217780ae56d178c938b50ea5729b1e088cf3c2568674e331665554c",237578],"netty-codec-http-4.2.19.Final.jar":["7c28809a4f527746fbce2369f5ac5d5fcef45cfe9da21aa3dd9d3f6bdf00cbe0",683174],"netty-handler-4.2.19.Final.jar":["8b469cf23ddf21ba84291f4dff470d2277a28deac95e7084b0ff2ce853e58276",590897],"netty-resolver-4.2.19.Final.jar":["3ded47536faeb3c4c544a84871d82f461511589afb2a892a180ca425f281363e",32977],"netty-transport-classes-epoll-4.2.19.Final.jar":["4d96ba8dd98ace998f6ae7bfe53ae9e581bd92ad2f7ebe5bd994d1a24306db7e",159425],"netty-transport-classes-kqueue-4.2.19.Final.jar":["e1decb5bf69a45118dd8b7fa7ac815462275c5055f75959b7a8d5383196b9ae9",117030],"netty-transport-native-unix-common-4.2.19.Final.jar":["341e91b8e69e6b7d92c353c845ffd91f34e921b7186254c176a64c7089b3e721",46874],"jna-platform-5.19.1-mojang.jar":["e3e8af079575128cbbd8c69e39564d12ba3010ab33f87ff4bcd383294474bf53",1416385],"jna-5.19.1-mojang.jar":["2ce5fab1e6e4b45533c9894e50c6067274b1540e045b31174de546dbc5f4cd78",1978723],"commons-compress-1.28.0.jar":["e1522945218456f3649a39bc4afd70ce4bd466221519dba7d378f2141a4642ca",1117221],"log4j-core-2.26.0.jar":["406bb3132c47a5d322e5c571feb0787ca84496469f346eb51f1ef2ee45499902",2015101],"log4j-slf4j2-impl-2.26.0.jar":["cfc1bddbd39e684b698ae968291d8a3b3a55ee0ec2ef3d3ea5c2336a9e151598",30211],"jorbis-0.0.17.jar":["e067f29a3701426b67ed973036949c6e58ca5bb53eef7240b2e71e286d252a9e",99701],"jspecify-1.0.1.jar":["070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66",3064],"lwjgl-freetype-3.4.3-mojang-2.15.0.jar":["bc04687e8fd103456c45e4febd3f325b4d9703a01b3b6c642277a6f7287b1829",469281],"lwjgl-jemalloc-3.4.3-mojang.jar":["e19864b967f3d9c62cb6e47b27158411189f512c1706d850c32b1e383fabe6c3",48140],"lwjgl-openal-3.4.3-mojang.jar":["7a64c91c3fa6922cc930cc204f54771d24f34135696ea64187ca42931a0b7eb1",154762],"lwjgl-opengl-3.4.3-mojang.jar":["7bfb60797eb58b01e00247d8ce342617368c1cbf116f61e2ec8a724a778491ad",955505],"lwjgl-sdl-3.4.3-mojang.jar":["270e155a6ea965c238c452c3441084274a6de79921c4072e9bc27c35a7a6fc58",990753],"lwjgl-shaderc-3.4.3-mojang.jar":["8066a8236308b058aa0bfb463fc0721ecbf1ebc3897962492936619f0c6788e9",153616],"lwjgl-spvc-3.4.3-mojang.jar":["38bce461aa9f38b3f2143f94101fe305ccea05c66443f996edb0ea119255fda3",150859],"lwjgl-stb-3.4.3-mojang.jar":["069a6658eefae96f1fd96aa13d1da4d89fc5c6c4bfee7916a9451f25a0596b74",143188],"lwjgl-vma-3.4.3-mojang.jar":["4a6cdc34d1da2aa74d27f945cd3c3a4c85413fce7b13332c01c0fcbe9fc3f083",110406],"lwjgl-vulkan-3.4.3-mojang.jar":["464ba94eac4419d7fbc39c43ad905058406b4b190c17e43ba497afd9045c5e69",8877623],"lwjgl-3.4.3-mojang.jar":["5ded9391e6116e10dc8fbd1b50ba91473a98fea026f50722d7b26cb592405814",1258859]}
 async function readPack(file,notify=()=>{}){
  const required={'26.4.jar':[expectedHash,expectedSize],...allowed}
  const check=(ok,message='ZIP が壊れているか、対応していない形式です。元の ZIP を選び直してください。')=>{if(!ok)throw Error(message)}
- check(file.size>=22&&file.size<=96*1024*1024,'Minecraft-26.4-iPad.zip を選んでください。')
+ check(file.size>=22&&file.size<=128*1024*1024,'26.4 の元の ZIP または拡張版 ZIP を選んでください。')
  const view=async(start,len)=>{
    check(start>=0&&start+len<=file.size)
    const buf=await file.slice(start,start+len).arrayBuffer()
@@ -63,7 +64,7 @@ async function readPack(file,notify=()=>{}){
  while(pos>=0&&(end.u32(pos)!==0x06054b50||pos+22+end.u16(pos+20)!==endSize))pos--
  check(pos>=0&&end.u16(pos+4)===0&&end.u16(pos+6)===0)
  const count=end.u16(pos+10),len=end.u32(pos+12),start=end.u32(pos+16)
- check(count===end.u16(pos+8)&&count<=32&&len<=65536&&start+len===file.size-endSize+pos)
+ check(count===end.u16(pos+8)&&count<=64&&len<=65536&&start+len===file.size-endSize+pos)
  const dir=await view(start,len)
  const members=new Map()
  let p=0
@@ -75,6 +76,7 @@ async function readPack(file,notify=()=>{}){
    check(!path.includes('\\')&&!path.includes('\0')&&!path.startsWith('/')&&!path.split('/').some(x=>x==='.'||x==='..'))
    if(!path.endsWith('/')){
      const name=path.split('/').pop()
+     if(Object.hasOwn(extraAllowed,name)&&!Object.hasOwn(required,name))Object.assign(required,extraAllowed)
      check(Object.hasOwn(required,name),'対象外のファイルが含まれています。元の ZIP を選んでください。')
      check(!members.has(name),name+' が重複しています。')
      const method=dir.u16(p+10),flags=dir.u16(p+8),packed=dir.u32(p+20),size=dir.u32(p+24),at=dir.u32(p+42)
@@ -90,7 +92,7 @@ async function readPack(file,notify=()=>{}){
  }
  check(p===len)
  for(const name of Object.keys(required))check(members.has(name),name+' が ZIP にありません。')
- const parts=[]
+ const parts=[];let checked=0
  for(const [name,[sha]] of Object.entries(required)){
    const {blob,method,size}=members.get(name)
    let bytes
@@ -112,8 +114,8 @@ async function readPack(file,notify=()=>{}){
    }
    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')
    check(hash===sha,name+' の内容が一致しません。元の ZIP を選び直してください。')
-   parts.push(bytes)
-   notify(parts.length,members.size)
+   if(!Object.hasOwn(extraAllowed,name))parts.push(bytes)
+   notify(++checked,members.size)
  }
  const [game,...libs]=parts
  return {game,libs}

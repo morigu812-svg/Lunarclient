@@ -12,6 +12,7 @@ public final class PointerBuffer extends CustomBuffer<PointerBuffer> {
         address=ptr;this.owner=owner;allocations=blocks;
     }
     public static PointerBuffer allocateDirect(int n){return new PointerBuffer(MemoryUtil.nmemCalloc(n,8),n,true,new ArrayList<>());}
+    public static PointerBuffer stack(long ptr,int n,List<Long> allocations){return new PointerBuffer(ptr,n,false,allocations);}
     public static PointerBuffer wrap(long ptr,int n){return new PointerBuffer(ptr,n,false,new ArrayList<>());}
     protected PointerBuffer self(){return this;}
     public long address0(){return address;}

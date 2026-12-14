@@ -10,6 +10,8 @@ public final class VkDevice {
         WebGPUDriver.validate(id,"VkDevice",owner.id);
         this.id=id;this.owner=owner;
     }
+    private final VKCapabilitiesDevice capabilities=new VKCapabilitiesDevice();
+    public VKCapabilitiesDevice getCapabilities(){return capabilities;}
     public long address(){return id;}
     public VkPhysicalDevice getPhysicalDevice(){return owner;}
 }

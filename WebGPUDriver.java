@@ -9,6 +9,7 @@ import org.lwjgl.sdl.SDLVulkan;
 public final class WebGPUDriver implements SDLVulkan.Driver {
     static WebGPUDriver current;
     static final class Resource {
+        String label;
         final String kind;
         final long parent;
         final Object data;
@@ -34,7 +35,7 @@ public final class WebGPUDriver implements SDLVulkan.Driver {
             if(r!=null&&r.parent==id)remove(child);
         }
         Resource r=resources.remove(id);
-        if(r!=null&&Set.of("image","pipeline","buffer","shader","surface").contains(r.kind))send("free",(int)id);
+        if(r!=null&&Set.of("image","pipeline","buffer","shader","surface","sampler").contains(r.kind))send("free",(int)id);
     }
     private static native int dispatch(String op,int[] args,int size,byte[] bytes,int length);
     static int send(String op,int... args){return dispatch(op,args,args.length,null,0);}
@@ -43,14 +44,17 @@ public final class WebGPUDriver implements SDLVulkan.Driver {
         return dispatch(op,new int[]{(int)id},1,bytes,bytes.length);
     }
     static int submit(long image,int[] words){return dispatch("submit",words,words.length,null,(int)image);}
-    final BrowserLibrary lib=new BrowserLibrary("webgpu",VK12.class,KHRSwapchain.class,KHRSurface.class,KHRSynchronization2.class);
+    final BrowserLibrary lib=new BrowserLibrary("webgpu",VK12.class,KHRSwapchain.class,KHRSurface.class,KHRSynchronization2.class,EXTDebugUtils.class,EXTMultiDraw.class);
     static long instance,physical,device,queue,surface;
     static int width,height;
+    static boolean compute;
+    static boolean indirectFirst,drawParameters;
+    public static void confirmDrawParameters(VkDevice d){checkDevice(d);drawParameters=true;}
     static void checkDevice(VkDevice d){validate(d.id,"VkDevice",physical);}
     public boolean open(String name){
         if(!name.isEmpty()||current!=null)return false;
         if(send("open")!=1)return false;
-        current=this;return true;
+        indirectFirst=send("indirectFirst")==1;compute=send("compute")==1;current=this;return true;
     }
     public long instanceProcAddress(){return lib.getFunctionAddress("vkGetInstanceProcAddr");}
     public List<String> requiredInstanceExtensions(){return List.of("VK_KHR_surface");}
@@ -68,7 +72,7 @@ public final class WebGPUDriver implements SDLVulkan.Driver {
     public void close(){
         if(current!=this)return;
         try{send("close");}finally{
-            org.lwjgl.util.vma.Vma.releaseDevice(device);lib.free();resources.clear();current=null;instance=physical=device=queue=surface=0;
+            org.lwjgl.util.vma.Vma.releaseDevice(device);lib.free();resources.clear();current=null;drawParameters=false;instance=physical=device=queue=surface=0;
         }
     }
     public static void updateBuffer(VkDevice d,long id,ByteBuffer data){
@@ -93,6 +97,18 @@ public final class WebGPUDriver implements SDLVulkan.Driver {
     public static void target(VkCommandBuffer command,long image){
         validate(image,"image",command.owner.id);
         VK12.recording(command).image=image;
+    }
+    public static int testImage(int width,int height){
+        int found=0;
+        for(var entry:resources.entrySet()){
+            var r=entry.getValue();
+            if(r.parent==device&&r.data instanceof VK12.Texture t&&t.w==width&&t.h==height&&t.memory!=0){
+                if(found!=0)throw new IllegalStateException("ambiguous texture");
+                found=entry.getKey().intValue();
+            }
+        }
+        if(found==0)throw new IllegalStateException("no attached texture");
+        return send("read",found);
     }
     public static int coverage(VkDevice d,long image){
         checkDevice(d);return send("read",ref(image,"image",d.id));

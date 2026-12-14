@@ -15,7 +15,7 @@ p{margin:8px 0;color:#c2cede}section{margin:22px 0 16px;padding:clamp(16px,4vw,2
 label,button{position:relative;justify-content:center;min-height:50px;border-radius:10px;color:#092524;background:#7be6ce;border:0;font:inherit;font-weight:bold;padding:10px 20px;cursor:pointer;touch-action:manipulation}
 label:focus-within,button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:4px}input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 small{font-size:14px;display:block;color:#b6c6d9;margin-top:10px}#fileText{font-weight:600;margin:16px 0 8px}
-.check{padding:13px 0;justify-content:space-between;gap:14px;border-top:1px solid #ffffff18}.check span{font-size:14px;color:#bad0e4}.check b{font-size:15px;text-align:right}b[data-state=ok]{color:#7fe7ce}b[data-state=error],#fileText[data-state=error]{color:#ffbe94}
+.check{padding:13px 0;justify-content:space-between;gap:14px;border-top:1px solid #ffffff18}.check span{font-size:14px;color:#bad0e4}.check b{font-size:15px;text-align:right;overflow-wrap:anywhere;min-width:0}.check span{flex-shrink:0}b[data-state=ok]{color:#7fe7ce}b[data-state=error],#fileText[data-state=error]{color:#ffbe94}
 aside{padding:15px 18px;background:#262636;border-radius:12px;border-left:3px solid #ffbe94}aside strong{color:#ffceac}aside p{font-size:14px;margin-bottom:0}
 button{background:#2c405b;color:#eff6ff;min-height:44px;padding:8px 15px;font-size:14px}
 #retry[hidden]{display:none}footer{font-size:13px;color:#93aaca;margin-top:21px}
@@ -33,7 +33,7 @@ summary{cursor:pointer;min-height:48px;padding:12px 0;color:#b5eadf}button:disab
 <header><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M22 2A14 14 0 1 0 30 22Q20 26 15 17T22 2M23 5L25 10L30 12L25 14L23 19L21 14L16 12L21 10Z"/></svg> JAVA EDITION · 26.4</header>
 <h1>26.4 の ZIP を読み込む</h1>
 <p>iPad の「ファイル」で Minecraft-26.4-iPad-Full.zip を選んでください。解凍は不要です。以前の ZIP も使えます。</p>
-<aside style="margin-top:16px"><strong>現在は起動テストまでです</strong><p>本体の描画・音声クラスで波形と確認音を生成し、起動処理を調べます。拡張版では Vulkan の一部の描画命令を WebGPU で試し、利用できない場合は WebGL 2 で検査します。ゲーム全体の描画・操作には未対応です。</p></aside>
+<aside style="margin-top:16px"><strong>現在は起動テストまでです</strong><p>拡張版では 26.4 本体の GPU 検出とデバイス作成を試します。波形は WebGPU の検査用です。WebGPU が使えない場合は WebGL 2 に切り替えます。タイトル画面やワールドには進めません。</p></aside>
 <a href="region.html">ゲストで保存済みの地形を編集（元データは変更しません） →</a>
 <section>
 <div id="identity" hidden>
@@ -54,7 +54,7 @@ summary{cursor:pointer;min-height:48px;padding:12px 0;color:#b5eadf}button:disab
 <div class="controls"><button id="run">テストを実行</button></div></details><button hidden id="reset">リセット</button>
 <p role="status" id="status">ZIP の選択待ちです。</p>
 <canvas width="768" height="100" id="screen" aria-label="Java が生成した確認音の波形"></canvas>
-<div class="check"><span>Java バージョン</span><b id="java">未実行</b></div><div class="check"><span>Vulkan 部分互換</span><b id="vk">拡張版 ZIP で検査</b></div><div class="check"><span>描画</span><b id="gpu">未実行</b></div><div class="check"><span>Web Audio</span><b id="audio">未実行</b></div><div class="check"><span>起動クラスの読み込み</span><b id="entry">未実行</b></div><div class="check"><span>起動クラスの初期化</span><b id="init">未実行</b></div><div class="check"><span>起動処理の停止箇所</span><b id="call">未実行</b></div>
+<div class="check"><span>Java バージョン</span><b id="java">未実行</b></div><div class="check"><span>26.4 の GPU 検出</span><b id="adapter">未実行</b></div><div class="check"><span>Vulkan 部分互換</span><b id="vk">拡張版 ZIP で検査</b></div><div class="check"><span>描画</span><b id="gpu">未実行</b></div><div class="check"><span>本体の必須機能</span><b id="features" style="overflow-wrap:anywhere">未実行</b></div><div class="check"><span>本体の Vulkan 事前検査</span><b id="backend">未実行</b></div><div class="check"><span>本体の GPU デバイス</span><b id="device">未実行</b></div><div class="check"><span>本体のテクスチャ操作</span><b id="texture">未実行</b></div><div class="check"><span>Web Audio</span><b id="audio">未実行</b></div><div class="check"><span>起動クラスの読み込み</span><b id="entry">未実行</b></div><div class="check"><span>起動クラスの初期化</span><b id="init">未実行</b></div><div class="check"><span>起動処理の停止箇所</span><b id="call">未実行</b></div>
 <button hidden id="hear">確認音を再生</button>
 </section>
 <footer><a href="./jar.html">← JAR の確認へ</a>　<a href="https://cheerpj.com/" rel="noreferrer">Built with CheerpJ</a>　<a href="./naga-license.txt">Naga WASM 31.1.0</a>　<a href="./jopt-license.txt">jopt-simple 5.0.4</a></footer></main>
@@ -939,7 +939,7 @@ const ioNatives={...webBindings,
  async Java_org_lwjgl_vulkan_WebGPUDriver_dispatch(lib,op,args,size,bytes,length){
   try{
    if(!vkDispatch){
-    const driver=await import('./webgpu.js?v=1')
+    const driver=await import('./webgpu.js?v=2')
     vkDispatch=driver.backend(el('screen'),reason=>{if(!vkFailure)vkFailure=reason})
    }
    return await vkDispatch(String(op),size?new Int32Array(args.slice(-size)):new Int32Array(0),bytes,length)
@@ -1085,7 +1085,7 @@ async function boot(pack=null){
   const loader=document.createElement('script')
   loader.src='https://cjrtnc.leaningtech.com/5.0/loader.js'
   await new Promise((yes,no)=>{loader.onload=yes;loader.onerror=()=>no(Error('CheerpJ を読み込めません'));document.head.appendChild(loader)})
-  const [bridge,jopt]=await Promise.all([bin('boot25.jar?v=vk1'),game?bin('jopt-simple-5.0.4.jar'):null])
+  const [bridge,jopt]=await Promise.all([bin('boot25.jar?v=vk2'),game?bin('jopt-simple-5.0.4.jar'):null])
   await cheerpjInit({version:25,natives:{...ioNatives,
    async Java_kazu_Boot_report(lib,key,text,state){let msg=String(text);if(String(key)==='vk'&&state<0&&vkFailure)msg=vkFailure;if(String(key)==='call'){if(msg.includes('brigadier'))msg='Brigadier が必要です';if(msg.includes('MissingRequiredOptionsException'))msg='起動引数の確認まで到達 · 正規認証が必要です'}mark(String(key),msg,state)},
    async Java_kazu_Boot_geometry(lib,data,count){await draw(data,count)},

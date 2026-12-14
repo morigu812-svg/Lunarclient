@@ -10,6 +10,7 @@ import org.lwjgl.system.MemoryUtil;
 // No persistent mappings or GPU writes to mapped resources.
 public final class Vma {
     static final class Allocation {
+        long image,memory;
         long address,buffer;
         int size,maps;
     }
@@ -69,8 +70,46 @@ public final class Vma {
         if(details!=null)details.type=0;
         return 0;
     }
+    public static int vmaCreateImage(long id,VkImageCreateInfo info,VmaAllocationCreateInfo req,
+            LongBuffer image,PointerBuffer allocation,VmaAllocationInfo details){
+        var a=allocator(id);var d=a.device;
+        if(!allocation.hasRemaining()||image.isReadOnly()||!image.hasRemaining())return -3;
+        if((req.flags()&~1)!=0||req.requiredFlags()!=0||!Set.of(0,1,7,8).contains(req.usage()))return -8;
+        try(var stack=org.lwjgl.system.MemoryStack.stackPush()){
+            var result=stack.callocLong(1);
+            int status=VK12.vkCreateImage(d,info,null,result);
+            if(status!=0)return status;
+            Allocation b=new Allocation();b.image=result.get(0);
+            var sizes=VkMemoryRequirements.calloc(stack);
+            VK12.vkGetImageMemoryRequirements(d,b.image,sizes);
+            var mem=VkMemoryAllocateInfo.calloc(stack).sType$Default().allocationSize(sizes.size()).memoryTypeIndex(0)
+                .pNext(VkMemoryDedicatedAllocateInfo.calloc(stack).sType$Default().image(b.image));
+            status=VK12.vkAllocateMemory(d,mem,null,result);
+            if(status==0){
+                b.memory=result.get(0);
+                status=VK12.vkBindImageMemory(d,b.image,b.memory,0);
+            }
+            if(status!=0){
+                VK12.vkDestroyImage(d,b.image,null);
+                if(b.memory!=0)VK12.vkFreeMemory(d,b.memory,null);
+                return status;
+            }
+            long key=++next;
+            a.allocations.put(key,b);allocation.put(allocation.position(),key);image.put(image.position(),b.image);
+            if(details!=null)details.type=0;
+            return 0;
+        }
+    }
+    public static void vmaDestroyImage(long id,long image,long key){
+        var a=allocator(id);var b=allocation(a,key);
+        if(image==0||b.image!=image)throw new IllegalArgumentException("image");
+        VK12.vkDestroyImage(a.device,image,null);
+        VK12.vkFreeMemory(a.device,b.memory,null);
+        a.allocations.remove(key);
+    }
     public static int vmaMapMemory(long id,long key,PointerBuffer result){
         var b=allocation(allocator(id),key);
+        if(b.image!=0)return -5;
         result.put(result.position(),b.address);b.maps++;return 0;
     }
     public static void vmaUnmapMemory(long id,long key){
@@ -80,7 +119,7 @@ public final class Vma {
     }
     public static void vmaDestroyBuffer(long id,long buffer,long key){
         var a=allocator(id);var b=allocation(a,key);
-        if(b.buffer!=buffer||b.maps!=0)throw new IllegalStateException("wrong buffer or active map");
+        if(b.image!=0||b.buffer!=buffer||b.maps!=0)throw new IllegalStateException("wrong buffer or active map");
         VK12.vkDestroyBuffer(a.device,buffer,null);
         MemoryUtil.nmemFree(b.address);a.allocations.remove(key);
     }

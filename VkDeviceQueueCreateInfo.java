@@ -16,6 +16,7 @@ public final class VkDeviceQueueCreateInfo {
         public Buffer sType$Default(){initialized=true;return this;}
         public Buffer pQueuePriorities(FloatBuffer v){priorities=v;return this;}
         public Buffer queueFamilyIndex(int index){family=index;return this;}
+        public int position(){return view.position();}
         public Buffer position(int i){view.position(i);return this;}
         protected Buffer self(){return this;}
         public Buffer slice(int start,int n){if(start!=0||n!=1)throw new IndexOutOfBoundsException();return this;}

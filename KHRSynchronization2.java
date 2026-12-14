@@ -5,8 +5,24 @@ import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.*;
 import static org.lwjgl.vulkan.WebGPUDriver.*;
 import static org.lwjgl.vulkan.VK12.*;
-// Submissions complete serially. A wait for a future submission needs a scheduler.
+// Single WebGPU queue. Publish signals only after the submitted work completes.
 public final class KHRSynchronization2 {
+    public static void vkCmdWriteTimestamp2KHR(VkCommandBuffer cmd,long stage,long pool,int index){
+        Objects.checkIndex(index,queries(pool).length);
+        var c=recording(cmd);
+        if(c.pass!=null)throw new UnsupportedOperationException("timestamp inside pass");
+        c.timestamps.add(new int[]{(int)pool,index});c.append(19,(int)pool,index);
+    }
+    public static void vkCmdPipelineBarrier2KHR(VkCommandBuffer cmd,VkDependencyInfo info){
+        if(info.structureType==0)throw new IllegalArgumentException("dependency");
+        if(recording(cmd).pass!=null)throw new UnsupportedOperationException("in-pass barrier");
+        if(info.pImageMemoryBarriers!=null)for(var b:info.pImageMemoryBarriers){
+            if(b.srcQueueFamilyIndex!=b.dstQueueFamilyIndex||!whole(b.subresourceRange))
+                throw new UnsupportedOperationException("queue ownership or partial subresource");
+            describe(b.image);
+        }
+        recording(cmd).append(17);
+    }
     private static boolean sync(VkSemaphoreSubmitInfo.Buffer entries,boolean signal,Map<Semaphore,Long> values){
         if(entries==null)return true;
         for(int j=entries.position();j<entries.limit();j++){
@@ -34,19 +50,24 @@ public final class KHRSynchronization2 {
             if(cmds!=null)for(int j=cmds.position();j<cmds.limit();j++){
                 if(!cmds.values[j].initialized)return -3;
                 Commands c=commands(cmds.values[j].commandBuffer);
-                if(!c.ended||c.image==0||c.once&&list.contains(c))return -3;
-                KHRSwapchain.Chain chain=(KHRSwapchain.Chain)validate(c.image,"image",device).data;
+                if(!c.ended||c.once&&list.contains(c))return -3;
+                if(c.image!=0&&validate(c.image,"image",device).data instanceof KHRSwapchain.Chain chain){
                 boolean acquired=false;
                 for(int k=0;k<chain.images.length;k++)if(chain.images[k]==c.image)acquired=chain.busy[k];
-                if(!acquired)return -1000001004;
+                if(!acquired)return -1000001004;}
                 list.add(c);
             }
             if(!sync(info.pSignalSemaphoreInfos,true,values))return -8;
         }
         for(Commands c:list){
             if(submit(c.image,Arrays.copyOf(c.words,c.used))!=1)return -4;
+            for(var t:c.timestamps){
+                int low=send("queryLow",t[0],t[1]),high=send("queryHigh",t[0],t[1]);
+                queries(t[0])[t[1]]=((long)high<<32)|Integer.toUnsignedLong(low);
+            }
+            if(c.marker!=0)((NVDeviceDiagnosticCheckpoints.State)resources.get(q.id).data).marker=c.marker;
             if(c.once)c.clear();
         }
-        values.forEach((s,v)->s.value=v);return 0;
+        values.forEach((s,v)->s.complete(v));return 0;
     }
 }

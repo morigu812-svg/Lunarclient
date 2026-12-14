@@ -1,0 +1,1046 @@
+{
+  "VkAttachmentDescription2": {
+    "type": "1000109000",
+    "methods": [
+      "calloc(ILMemoryStack;)LVkAttachmentDescription2$Buffer;",
+      "finalLayout(I)LVkAttachmentDescription2;",
+      "format(I)LVkAttachmentDescription2;",
+      "initialLayout(I)LVkAttachmentDescription2;",
+      "loadOp(I)LVkAttachmentDescription2;",
+      "sType$Default()LVkAttachmentDescription2;",
+      "samples(I)LVkAttachmentDescription2;",
+      "stencilLoadOp(I)LVkAttachmentDescription2;",
+      "stencilStoreOp(I)LVkAttachmentDescription2;",
+      "storeOp(I)LVkAttachmentDescription2;"
+    ],
+    "buffer": [
+      "get(I)LStruct;"
+    ]
+  },
+  "VkAttachmentReference2": {
+    "type": "1000109001",
+    "methods": [
+      "aspectMask(I)LVkAttachmentReference2;",
+      "attachment(I)LVkAttachmentReference2;",
+      "calloc(ILMemoryStack;)LVkAttachmentReference2$Buffer;",
+      "calloc(LMemoryStack;)LVkAttachmentReference2;",
+      "layout(I)LVkAttachmentReference2;",
+      "sType$Default()LVkAttachmentReference2;"
+    ],
+    "buffer": [
+      "get(I)LStruct;",
+      "limit()I"
+    ]
+  },
+  "VkBufferCopy": {
+    "methods": [
+      "calloc(ILMemoryStack;)LVkBufferCopy$Buffer;"
+    ],
+    "buffer": [
+      "dstOffset(J)LVkBufferCopy$Buffer;",
+      "size(J)LVkBufferCopy$Buffer;",
+      "srcOffset(J)LVkBufferCopy$Buffer;"
+    ]
+  },
+  "VkBufferImageCopy": {
+    "methods": [
+      "calloc(ILMemoryStack;)LVkBufferImageCopy$Buffer;"
+    ],
+    "buffer": [
+      "bufferImageHeight(I)LVkBufferImageCopy$Buffer;",
+      "bufferOffset(J)LVkBufferImageCopy$Buffer;",
+      "bufferRowLength(I)LVkBufferImageCopy$Buffer;",
+      "imageExtent()LVkExtent3D;",
+      "imageOffset()LVkOffset3D;",
+      "imageSubresource()LVkImageSubresourceLayers;"
+    ]
+  },
+  "VkBufferViewCreateInfo": {
+    "type": "13",
+    "methods": [
+      "buffer(J)LVkBufferViewCreateInfo;",
+      "calloc(LMemoryStack;)LVkBufferViewCreateInfo;",
+      "format(I)LVkBufferViewCreateInfo;",
+      "offset(J)LVkBufferViewCreateInfo;",
+      "range(J)LVkBufferViewCreateInfo;",
+      "sType$Default()LVkBufferViewCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkCalibratedTimestampInfoEXT": {
+    "type": "1000184000",
+    "methods": [
+      "calloc(ILMemoryStack;)LVkCalibratedTimestampInfoEXT$Buffer;"
+    ],
+    "buffer": [
+      "capacity()I",
+      "get(I)LStruct;"
+    ]
+  },
+  "VkCalibratedTimestampInfoKHR": {
+    "type": "1000184000",
+    "methods": [
+      "sType$Default()LVkCalibratedTimestampInfoKHR;",
+      "timeDomain(I)LVkCalibratedTimestampInfoKHR;"
+    ],
+    "buffer": []
+  },
+  "VkCheckpointData2NV": {
+    "type": "1000314009",
+    "methods": [
+      "calloc(ILMemoryStack;)LVkCheckpointData2NV$Buffer;",
+      "pCheckpointMarker()J",
+      "sType$Default()LVkCheckpointData2NV;",
+      "stage()J"
+    ],
+    "buffer": [
+      "get()LStruct;",
+      "get(I)LStruct;",
+      "remaining()I"
+    ]
+  },
+  "VkClearColorValue": {
+    "methods": [
+      "calloc(LMemoryStack;)LVkClearColorValue;",
+      "float32(IF)LVkClearColorValue;"
+    ],
+    "buffer": []
+  },
+  "VkClearDepthStencilValue": {
+    "methods": [
+      "calloc(LMemoryStack;)LVkClearDepthStencilValue;",
+      "depth(F)LVkClearDepthStencilValue;",
+      "stencil(I)LVkClearDepthStencilValue;"
+    ],
+    "buffer": []
+  },
+  "VkClearValue": {
+    "methods": [
+      "calloc(ILMemoryStack;)LVkClearValue$Buffer;",
+      "color()LVkClearColorValue;",
+      "depthStencil()LVkClearDepthStencilValue;"
+    ],
+    "buffer": [
+      "get(I)LStruct;"
+    ]
+  },
+  "VkDebugUtilsLabelEXT": {
+    "type": "1000128002",
+    "methods": [
+      "calloc(LMemoryStack;)LVkDebugUtilsLabelEXT;",
+      "pLabelName(LByteBuffer;)LVkDebugUtilsLabelEXT;",
+      "sType$Default()LVkDebugUtilsLabelEXT;"
+    ],
+    "buffer": []
+  },
+  "VkDebugUtilsMessengerCallbackDataEXT": {
+    "type": "1000128003",
+    "methods": [
+      "create(J)LVkDebugUtilsMessengerCallbackDataEXT;",
+      "pMessageString()LString;"
+    ],
+    "buffer": []
+  },
+  "VkDebugUtilsMessengerCreateInfoEXT": {
+    "type": "1000128004",
+    "methods": [
+      "calloc(LMemoryStack;)LVkDebugUtilsMessengerCreateInfoEXT;",
+      "messageSeverity(I)LVkDebugUtilsMessengerCreateInfoEXT;",
+      "messageType(I)LVkDebugUtilsMessengerCreateInfoEXT;",
+      "pfnUserCallback(LVkDebugUtilsMessengerCallbackEXTI;)LVkDebugUtilsMessengerCreateInfoEXT;",
+      "sType$Default()LVkDebugUtilsMessengerCreateInfoEXT;"
+    ],
+    "buffer": []
+  },
+  "VkDebugUtilsObjectNameInfoEXT": {
+    "type": "1000128000",
+    "methods": [
+      "calloc(LMemoryStack;)LVkDebugUtilsObjectNameInfoEXT;",
+      "objectHandle(J)LVkDebugUtilsObjectNameInfoEXT;",
+      "objectType(I)LVkDebugUtilsObjectNameInfoEXT;",
+      "pObjectName(LByteBuffer;)LVkDebugUtilsObjectNameInfoEXT;",
+      "sType$Default()LVkDebugUtilsObjectNameInfoEXT;"
+    ],
+    "buffer": []
+  },
+  "VkDependencyInfo": {
+    "type": "1000314003",
+    "methods": [
+      "calloc(LMemoryStack;)LVkDependencyInfo;",
+      "pImageMemoryBarriers(LVkImageMemoryBarrier2$Buffer;)LVkDependencyInfo;",
+      "pMemoryBarriers(LVkMemoryBarrier2$Buffer;)LVkDependencyInfo;",
+      "sType$Default()LVkDependencyInfo;"
+    ],
+    "buffer": []
+  },
+  "VkDescriptorBufferInfo": {
+    "methods": [
+      "calloc(ILMemoryStack;)LVkDescriptorBufferInfo$Buffer;"
+    ],
+    "buffer": [
+      "buffer(J)LVkDescriptorBufferInfo$Buffer;",
+      "offset(J)LVkDescriptorBufferInfo$Buffer;",
+      "range(J)LVkDescriptorBufferInfo$Buffer;"
+    ]
+  },
+  "VkDescriptorImageInfo": {
+    "methods": [
+      "calloc(ILMemoryStack;)LVkDescriptorImageInfo$Buffer;"
+    ],
+    "buffer": [
+      "imageLayout(I)LVkDescriptorImageInfo$Buffer;",
+      "imageView(J)LVkDescriptorImageInfo$Buffer;",
+      "sampler(J)LVkDescriptorImageInfo$Buffer;"
+    ]
+  },
+  "VkDescriptorPoolCreateInfo": {
+    "type": "33",
+    "methods": [
+      "calloc(LMemoryStack;)LVkDescriptorPoolCreateInfo;",
+      "maxSets(I)LVkDescriptorPoolCreateInfo;",
+      "pPoolSizes(LVkDescriptorPoolSize$Buffer;)LVkDescriptorPoolCreateInfo;",
+      "sType$Default()LVkDescriptorPoolCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkDescriptorPoolSize": {
+    "methods": [
+      "calloc(ILMemoryStack;)LVkDescriptorPoolSize$Buffer;",
+      "descriptorCount(I)LVkDescriptorPoolSize;",
+      "type(I)LVkDescriptorPoolSize;"
+    ],
+    "buffer": [
+      "get(I)LStruct;"
+    ]
+  },
+  "VkDescriptorSetAllocateInfo": {
+    "type": "34",
+    "methods": [
+      "calloc(LMemoryStack;)LVkDescriptorSetAllocateInfo;",
+      "descriptorPool(J)LVkDescriptorSetAllocateInfo;",
+      "pSetLayouts(LLongBuffer;)LVkDescriptorSetAllocateInfo;",
+      "sType$Default()LVkDescriptorSetAllocateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkDescriptorSetLayoutBinding": {
+    "methods": [
+      "binding(I)LVkDescriptorSetLayoutBinding;",
+      "calloc(ILMemoryStack;)LVkDescriptorSetLayoutBinding$Buffer;",
+      "calloc(LMemoryStack;)LVkDescriptorSetLayoutBinding;",
+      "descriptorCount(I)LVkDescriptorSetLayoutBinding;",
+      "descriptorType(I)LVkDescriptorSetLayoutBinding;",
+      "stageFlags()I",
+      "stageFlags(I)LVkDescriptorSetLayoutBinding;"
+    ],
+    "buffer": [
+      "flip()LCustomBuffer;",
+      "put(LStruct;)LStructBuffer;"
+    ]
+  },
+  "VkDescriptorSetLayoutCreateInfo": {
+    "type": "32",
+    "methods": [
+      "calloc(LMemoryStack;)LVkDescriptorSetLayoutCreateInfo;",
+      "pBindings(LVkDescriptorSetLayoutBinding$Buffer;)LVkDescriptorSetLayoutCreateInfo;",
+      "sType$Default()LVkDescriptorSetLayoutCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkExtensionProperties": {
+    "methods": [
+      "calloc(I)LVkExtensionProperties$Buffer;",
+      "calloc(ILMemoryStack;)LVkExtensionProperties$Buffer;",
+      "extensionNameString()LString;"
+    ],
+    "buffer": [
+      "close()V",
+      "extensionNameString()LString;",
+      "free()V",
+      "get(I)LStruct;",
+      "iterator()LIterator;",
+      "limit()I",
+      "limit(I)LCustomBuffer;",
+      "position(I)LCustomBuffer;",
+      "stream()LStream;"
+    ]
+  },
+  "VkExtent3D": {
+    "methods": [
+      "set(III)LVkExtent3D;"
+    ],
+    "buffer": []
+  },
+  "VkExternalImageFormatProperties": {
+    "type": "1000071001",
+    "methods": [
+      "calloc(LMemoryStack;)LVkExternalImageFormatProperties;",
+      "externalMemoryProperties()LVkExternalMemoryProperties;",
+      "sType$Default()LVkExternalImageFormatProperties;"
+    ],
+    "buffer": []
+  },
+  "VkExternalMemoryImageCreateInfo": {
+    "type": "1000072001",
+    "methods": [
+      "calloc(LMemoryStack;)LVkExternalMemoryImageCreateInfo;",
+      "handleTypes(I)LVkExternalMemoryImageCreateInfo;",
+      "sType$Default()LVkExternalMemoryImageCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkExternalMemoryProperties": {
+    "methods": [
+      "externalMemoryFeatures()I"
+    ],
+    "buffer": []
+  },
+  "VkExternalSemaphoreProperties": {
+    "type": "1000076001",
+    "methods": [
+      "calloc(LMemoryStack;)LVkExternalSemaphoreProperties;",
+      "externalSemaphoreFeatures()I",
+      "sType$Default()LVkExternalSemaphoreProperties;"
+    ],
+    "buffer": []
+  },
+  "VkFramebufferCreateInfo": {
+    "type": "37",
+    "methods": [
+      "calloc(LMemoryStack;)LVkFramebufferCreateInfo;",
+      "height(I)LVkFramebufferCreateInfo;",
+      "layers(I)LVkFramebufferCreateInfo;",
+      "pAttachments(LLongBuffer;)LVkFramebufferCreateInfo;",
+      "renderPass(J)LVkFramebufferCreateInfo;",
+      "sType$Default()LVkFramebufferCreateInfo;",
+      "width(I)LVkFramebufferCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkGraphicsPipelineCreateInfo": {
+    "type": "28",
+    "methods": [
+      "calloc(ILMemoryStack;)LVkGraphicsPipelineCreateInfo$Buffer;"
+    ],
+    "buffer": [
+      "flags(I)LVkGraphicsPipelineCreateInfo$Buffer;",
+      "layout(J)LVkGraphicsPipelineCreateInfo$Buffer;",
+      "pColorBlendState(LVkPipelineColorBlendStateCreateInfo;)LVkGraphicsPipelineCreateInfo$Buffer;",
+      "pDepthStencilState(LVkPipelineDepthStencilStateCreateInfo;)LVkGraphicsPipelineCreateInfo$Buffer;",
+      "pDynamicState(LVkPipelineDynamicStateCreateInfo;)LVkGraphicsPipelineCreateInfo$Buffer;",
+      "pInputAssemblyState(LVkPipelineInputAssemblyStateCreateInfo;)LVkGraphicsPipelineCreateInfo$Buffer;",
+      "pMultisampleState(LVkPipelineMultisampleStateCreateInfo;)LVkGraphicsPipelineCreateInfo$Buffer;",
+      "pRasterizationState(LVkPipelineRasterizationStateCreateInfo;)LVkGraphicsPipelineCreateInfo$Buffer;",
+      "pStages(LVkPipelineShaderStageCreateInfo$Buffer;)LVkGraphicsPipelineCreateInfo$Buffer;",
+      "pVertexInputState(LVkPipelineVertexInputStateCreateInfo;)LVkGraphicsPipelineCreateInfo$Buffer;",
+      "pViewportState(LVkPipelineViewportStateCreateInfo;)LVkGraphicsPipelineCreateInfo$Buffer;",
+      "renderPass(J)LVkGraphicsPipelineCreateInfo$Buffer;",
+      "sType$Default()LVkGraphicsPipelineCreateInfo$Buffer;",
+      "subpass(I)LVkGraphicsPipelineCreateInfo$Buffer;"
+    ]
+  },
+  "VkImageBlit": {
+    "methods": [
+      "calloc(ILMemoryStack;)LVkImageBlit$Buffer;"
+    ],
+    "buffer": [
+      "dstOffsets(LVkOffset3D$Buffer;)LVkImageBlit$Buffer;",
+      "dstSubresource(LVkImageSubresourceLayers;)LVkImageBlit$Buffer;",
+      "srcOffsets(LVkOffset3D$Buffer;)LVkImageBlit$Buffer;",
+      "srcSubresource(LVkImageSubresourceLayers;)LVkImageBlit$Buffer;"
+    ]
+  },
+  "VkImageCopy": {
+    "methods": [
+      "calloc(ILMemoryStack;)LVkImageCopy$Buffer;"
+    ],
+    "buffer": [
+      "dstOffset()LVkOffset3D;",
+      "dstSubresource(LVkImageSubresourceLayers;)LVkImageCopy$Buffer;",
+      "extent()LVkExtent3D;",
+      "srcOffset()LVkOffset3D;",
+      "srcSubresource(LVkImageSubresourceLayers;)LVkImageCopy$Buffer;"
+    ]
+  },
+  "VkImageCreateInfo": {
+    "type": "14",
+    "methods": [
+      "arrayLayers(I)LVkImageCreateInfo;",
+      "calloc(LMemoryStack;)LVkImageCreateInfo;",
+      "extent()LVkExtent3D;",
+      "flags(I)LVkImageCreateInfo;",
+      "format(I)LVkImageCreateInfo;",
+      "imageType(I)LVkImageCreateInfo;",
+      "initialLayout(I)LVkImageCreateInfo;",
+      "mipLevels(I)LVkImageCreateInfo;",
+      "pNext(LVkExternalMemoryImageCreateInfo;)LVkImageCreateInfo;",
+      "sType$Default()LVkImageCreateInfo;",
+      "samples(I)LVkImageCreateInfo;",
+      "sharingMode(I)LVkImageCreateInfo;",
+      "tiling(I)LVkImageCreateInfo;",
+      "usage(I)LVkImageCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkImageFormatProperties2": {
+    "type": "1000059003",
+    "methods": [
+      "calloc(LMemoryStack;)LVkImageFormatProperties2;",
+      "pNext(LVkExternalImageFormatProperties;)LVkImageFormatProperties2;",
+      "sType$Default()LVkImageFormatProperties2;"
+    ],
+    "buffer": []
+  },
+  "VkImageMemoryBarrier": {
+    "type": "45",
+    "methods": [
+      "calloc(ILMemoryStack;)LVkImageMemoryBarrier$Buffer;"
+    ],
+    "buffer": [
+      "dstAccessMask(I)LVkImageMemoryBarrier$Buffer;",
+      "dstQueueFamilyIndex(I)LVkImageMemoryBarrier$Buffer;",
+      "image(J)LVkImageMemoryBarrier$Buffer;",
+      "newLayout(I)LVkImageMemoryBarrier$Buffer;",
+      "oldLayout(I)LVkImageMemoryBarrier$Buffer;",
+      "sType$Default()LVkImageMemoryBarrier$Buffer;",
+      "srcAccessMask(I)LVkImageMemoryBarrier$Buffer;",
+      "srcQueueFamilyIndex(I)LVkImageMemoryBarrier$Buffer;",
+      "subresourceRange()LVkImageSubresourceRange;"
+    ]
+  },
+  "VkImageMemoryBarrier2": {
+    "type": "1000314002",
+    "methods": [
+      "calloc(ILMemoryStack;)LVkImageMemoryBarrier2$Buffer;"
+    ],
+    "buffer": [
+      "dstAccessMask(J)LVkImageMemoryBarrier2$Buffer;",
+      "dstQueueFamilyIndex(I)LVkImageMemoryBarrier2$Buffer;",
+      "dstStageMask(J)LVkImageMemoryBarrier2$Buffer;",
+      "image(J)LVkImageMemoryBarrier2$Buffer;",
+      "newLayout(I)LVkImageMemoryBarrier2$Buffer;",
+      "oldLayout(I)LVkImageMemoryBarrier2$Buffer;",
+      "sType$Default()LVkImageMemoryBarrier2$Buffer;",
+      "srcAccessMask(J)LVkImageMemoryBarrier2$Buffer;",
+      "srcQueueFamilyIndex(I)LVkImageMemoryBarrier2$Buffer;",
+      "srcStageMask(J)LVkImageMemoryBarrier2$Buffer;",
+      "subresourceRange()LVkImageSubresourceRange;"
+    ]
+  },
+  "VkImageSubresourceLayers": {
+    "methods": [
+      "aspectMask(I)LVkImageSubresourceLayers;",
+      "baseArrayLayer(I)LVkImageSubresourceLayers;",
+      "calloc(LMemoryStack;)LVkImageSubresourceLayers;",
+      "layerCount(I)LVkImageSubresourceLayers;",
+      "mipLevel(I)LVkImageSubresourceLayers;"
+    ],
+    "buffer": []
+  },
+  "VkImageSubresourceRange": {
+    "methods": [
+      "aspectMask(I)LVkImageSubresourceRange;",
+      "baseArrayLayer(I)LVkImageSubresourceRange;",
+      "baseMipLevel(I)LVkImageSubresourceRange;",
+      "calloc(LMemoryStack;)LVkImageSubresourceRange;",
+      "layerCount(I)LVkImageSubresourceRange;",
+      "levelCount(I)LVkImageSubresourceRange;"
+    ],
+    "buffer": []
+  },
+  "VkImageViewCreateInfo": {
+    "type": "15",
+    "methods": [
+      "calloc(LMemoryStack;)LVkImageViewCreateInfo;",
+      "format(I)LVkImageViewCreateInfo;",
+      "image(J)LVkImageViewCreateInfo;",
+      "sType$Default()LVkImageViewCreateInfo;",
+      "subresourceRange()LVkImageSubresourceRange;",
+      "viewType(I)LVkImageViewCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkImportMemoryWin32HandleInfoKHR": {
+    "type": "1000073000",
+    "methods": [
+      "calloc(LMemoryStack;)LVkImportMemoryWin32HandleInfoKHR;",
+      "handle(J)LVkImportMemoryWin32HandleInfoKHR;",
+      "handleType(I)LVkImportMemoryWin32HandleInfoKHR;",
+      "sType$Default()LVkImportMemoryWin32HandleInfoKHR;"
+    ],
+    "buffer": []
+  },
+  "VkImportSemaphoreWin32HandleInfoKHR": {
+    "type": "1000078000",
+    "methods": [
+      "address()J",
+      "calloc(LMemoryStack;)LVkImportSemaphoreWin32HandleInfoKHR;",
+      "handle(J)LVkImportSemaphoreWin32HandleInfoKHR;",
+      "handleType(I)LVkImportSemaphoreWin32HandleInfoKHR;",
+      "sType$Default()LVkImportSemaphoreWin32HandleInfoKHR;",
+      "semaphore(J)LVkImportSemaphoreWin32HandleInfoKHR;"
+    ],
+    "buffer": []
+  },
+  "VkLayerProperties": {
+    "methods": [
+      "calloc(ILMemoryStack;)LVkLayerProperties$Buffer;",
+      "layerNameString()LString;"
+    ],
+    "buffer": [
+      "get(I)LStruct;"
+    ]
+  },
+  "VkMemoryAllocateInfo": {
+    "type": "5",
+    "methods": [
+      "allocationSize(J)LVkMemoryAllocateInfo;",
+      "calloc(LMemoryStack;)LVkMemoryAllocateInfo;",
+      "memoryTypeIndex(I)LVkMemoryAllocateInfo;",
+      "pNext(LVkImportMemoryWin32HandleInfoKHR;)LVkMemoryAllocateInfo;",
+      "pNext(LVkMemoryDedicatedAllocateInfo;)LVkMemoryAllocateInfo;",
+      "sType$Default()LVkMemoryAllocateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkMemoryBarrier2": {
+    "type": "1000314000",
+    "methods": [
+      "calloc(ILMemoryStack;)LVkMemoryBarrier2$Buffer;"
+    ],
+    "buffer": [
+      "dstAccessMask(J)LVkMemoryBarrier2$Buffer;",
+      "dstStageMask(J)LVkMemoryBarrier2$Buffer;",
+      "sType$Default()LVkMemoryBarrier2$Buffer;",
+      "srcAccessMask(J)LVkMemoryBarrier2$Buffer;",
+      "srcStageMask(J)LVkMemoryBarrier2$Buffer;"
+    ]
+  },
+  "VkMemoryDedicatedAllocateInfo": {
+    "type": "1000127001",
+    "methods": [
+      "calloc(LMemoryStack;)LVkMemoryDedicatedAllocateInfo;",
+      "image(J)LVkMemoryDedicatedAllocateInfo;",
+      "sType$Default()LVkMemoryDedicatedAllocateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkMemoryHeap": {
+    "methods": [
+      "flags()I",
+      "size()J"
+    ],
+    "buffer": []
+  },
+  "VkMemoryRequirements": {
+    "methods": [
+      "calloc(LMemoryStack;)LVkMemoryRequirements;",
+      "memoryTypeBits()I",
+      "size()J"
+    ],
+    "buffer": []
+  },
+  "VkMemoryType": {
+    "methods": [
+      "heapIndex()I",
+      "propertyFlags()I"
+    ],
+    "buffer": []
+  },
+  "VkMemoryWin32HandlePropertiesKHR": {
+    "type": "1000073002",
+    "methods": [
+      "calloc(LMemoryStack;)LVkMemoryWin32HandlePropertiesKHR;",
+      "memoryTypeBits()I",
+      "sType$Default()LVkMemoryWin32HandlePropertiesKHR;"
+    ],
+    "buffer": []
+  },
+  "VkOffset3D": {
+    "methods": [
+      "calloc(ILMemoryStack;)LVkOffset3D$Buffer;",
+      "set(III)LVkOffset3D;"
+    ],
+    "buffer": [
+      "position(I)LCustomBuffer;",
+      "x(I)LVkOffset3D$Buffer;",
+      "y(I)LVkOffset3D$Buffer;",
+      "z(I)LVkOffset3D$Buffer;"
+    ]
+  },
+  "VkPhysicalDeviceDriverProperties": {
+    "type": "1000196000",
+    "methods": [
+      "calloc()LVkPhysicalDeviceDriverProperties;",
+      "driverID()I",
+      "driverInfoString()LString;",
+      "driverNameString()LString;",
+      "free()V",
+      "sType$Default()LVkPhysicalDeviceDriverProperties;"
+    ],
+    "buffer": []
+  },
+  "VkPhysicalDeviceExternalImageFormatInfo": {
+    "type": "1000071000",
+    "methods": [
+      "calloc(LMemoryStack;)LVkPhysicalDeviceExternalImageFormatInfo;",
+      "handleType(I)LVkPhysicalDeviceExternalImageFormatInfo;",
+      "sType$Default()LVkPhysicalDeviceExternalImageFormatInfo;"
+    ],
+    "buffer": []
+  },
+  "VkPhysicalDeviceExternalSemaphoreInfo": {
+    "type": "1000076000",
+    "methods": [
+      "calloc(LMemoryStack;)LVkPhysicalDeviceExternalSemaphoreInfo;",
+      "handleType(I)LVkPhysicalDeviceExternalSemaphoreInfo;",
+      "sType$Default()LVkPhysicalDeviceExternalSemaphoreInfo;"
+    ],
+    "buffer": []
+  },
+  "VkPhysicalDeviceFeatures2": {
+    "type": "1000059000",
+    "methods": [
+      "address()J",
+      "calloc()LVkPhysicalDeviceFeatures2;",
+      "calloc(LMemoryStack;)LVkPhysicalDeviceFeatures2;",
+      "features()LVkPhysicalDeviceFeatures;",
+      "free()V",
+      "pNext()J",
+      "sType$Default()LVkPhysicalDeviceFeatures2;"
+    ],
+    "buffer": []
+  },
+  "VkPhysicalDeviceIDProperties": {
+    "type": "1000071004",
+    "methods": [
+      "calloc(LMemoryStack;)LVkPhysicalDeviceIDProperties;",
+      "deviceLUID()LByteBuffer;",
+      "deviceLUIDValid()Z",
+      "deviceNodeMask()I",
+      "sType$Default()LVkPhysicalDeviceIDProperties;"
+    ],
+    "buffer": []
+  },
+  "VkPhysicalDeviceImageFormatInfo2": {
+    "type": "1000059004",
+    "methods": [
+      "calloc(LMemoryStack;)LVkPhysicalDeviceImageFormatInfo2;",
+      "format(I)LVkPhysicalDeviceImageFormatInfo2;",
+      "pNext(LVkPhysicalDeviceExternalImageFormatInfo;)LVkPhysicalDeviceImageFormatInfo2;",
+      "sType$Default()LVkPhysicalDeviceImageFormatInfo2;",
+      "tiling(I)LVkPhysicalDeviceImageFormatInfo2;",
+      "type(I)LVkPhysicalDeviceImageFormatInfo2;",
+      "usage(I)LVkPhysicalDeviceImageFormatInfo2;"
+    ],
+    "buffer": []
+  },
+  "VkPhysicalDeviceLimits": {
+    "methods": [
+      "maxDrawIndirectCount()I",
+      "maxImageDimension2D()I",
+      "maxSamplerAnisotropy()F",
+      "maxTexelBufferElements()I",
+      "minUniformBufferOffsetAlignment()J",
+      "timestampPeriod()F"
+    ],
+    "buffer": []
+  },
+  "VkPhysicalDeviceMemoryProperties": {
+    "methods": [
+      "calloc(LMemoryStack;)LVkPhysicalDeviceMemoryProperties;",
+      "memoryHeapCount()I",
+      "memoryHeaps(I)LVkMemoryHeap;",
+      "memoryTypeCount()I",
+      "memoryTypes(I)LVkMemoryType;"
+    ],
+    "buffer": []
+  },
+  "VkPhysicalDeviceMultiDrawPropertiesEXT": {
+    "type": "1000392001",
+    "methods": [
+      "calloc()LVkPhysicalDeviceMultiDrawPropertiesEXT;",
+      "free()V",
+      "maxMultiDrawCount()I",
+      "sType$Default()LVkPhysicalDeviceMultiDrawPropertiesEXT;"
+    ],
+    "buffer": []
+  },
+  "VkPhysicalDeviceProperties": {
+    "methods": [
+      "apiVersion()I",
+      "calloc(LMemoryStack;)LVkPhysicalDeviceProperties;",
+      "deviceID()I",
+      "deviceNameString()LString;",
+      "deviceType()I",
+      "limits()LVkPhysicalDeviceLimits;",
+      "vendorID()I"
+    ],
+    "buffer": []
+  },
+  "VkPhysicalDeviceProperties2": {
+    "type": "1000059001",
+    "methods": [
+      "address()J",
+      "calloc()LVkPhysicalDeviceProperties2;",
+      "calloc(LMemoryStack;)LVkPhysicalDeviceProperties2;",
+      "free()V",
+      "npNext(J)J",
+      "npNext(JJ)V",
+      "nsType(J)I",
+      "nsType(JI)V",
+      "pNext(LVkPhysicalDeviceDriverProperties;)LVkPhysicalDeviceProperties2;",
+      "pNext(LVkPhysicalDeviceIDProperties;)LVkPhysicalDeviceProperties2;",
+      "pNext(LVkPhysicalDeviceMultiDrawPropertiesEXT;)LVkPhysicalDeviceProperties2;",
+      "pNext(LVkPhysicalDeviceVulkan11Properties;)LVkPhysicalDeviceProperties2;",
+      "properties()LVkPhysicalDeviceProperties;",
+      "sType$Default()LVkPhysicalDeviceProperties2;"
+    ],
+    "buffer": []
+  },
+  "VkPhysicalDeviceVulkan11Properties": {
+    "type": "50",
+    "methods": [
+      "calloc()LVkPhysicalDeviceVulkan11Properties;",
+      "free()V",
+      "maxMemoryAllocationSize()J",
+      "sType$Default()LVkPhysicalDeviceVulkan11Properties;"
+    ],
+    "buffer": []
+  },
+  "VkPipelineColorBlendAttachmentState": {
+    "methods": [
+      "alphaBlendOp(I)LVkPipelineColorBlendAttachmentState;",
+      "blendEnable(Z)LVkPipelineColorBlendAttachmentState;",
+      "calloc(ILMemoryStack;)LVkPipelineColorBlendAttachmentState$Buffer;",
+      "colorBlendOp(I)LVkPipelineColorBlendAttachmentState;",
+      "colorWriteMask(I)LVkPipelineColorBlendAttachmentState;",
+      "dstAlphaBlendFactor(I)LVkPipelineColorBlendAttachmentState;",
+      "dstColorBlendFactor(I)LVkPipelineColorBlendAttachmentState;",
+      "srcAlphaBlendFactor(I)LVkPipelineColorBlendAttachmentState;",
+      "srcColorBlendFactor(I)LVkPipelineColorBlendAttachmentState;"
+    ],
+    "buffer": [
+      "alphaBlendOp(I)LVkPipelineColorBlendAttachmentState$Buffer;",
+      "blendEnable(Z)LVkPipelineColorBlendAttachmentState$Buffer;",
+      "colorBlendOp(I)LVkPipelineColorBlendAttachmentState$Buffer;",
+      "dstAlphaBlendFactor(I)LVkPipelineColorBlendAttachmentState$Buffer;",
+      "dstColorBlendFactor(I)LVkPipelineColorBlendAttachmentState$Buffer;",
+      "get(I)LStruct;",
+      "srcAlphaBlendFactor(I)LVkPipelineColorBlendAttachmentState$Buffer;",
+      "srcColorBlendFactor(I)LVkPipelineColorBlendAttachmentState$Buffer;"
+    ]
+  },
+  "VkPipelineColorBlendStateCreateInfo": {
+    "type": "26",
+    "methods": [
+      "calloc(LMemoryStack;)LVkPipelineColorBlendStateCreateInfo;",
+      "pAttachments(LVkPipelineColorBlendAttachmentState$Buffer;)LVkPipelineColorBlendStateCreateInfo;",
+      "sType$Default()LVkPipelineColorBlendStateCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkPipelineDepthStencilStateCreateInfo": {
+    "type": "25",
+    "methods": [
+      "back()LVkStencilOpState;",
+      "calloc(LMemoryStack;)LVkPipelineDepthStencilStateCreateInfo;",
+      "depthCompareOp(I)LVkPipelineDepthStencilStateCreateInfo;",
+      "depthTestEnable(Z)LVkPipelineDepthStencilStateCreateInfo;",
+      "depthWriteEnable(Z)LVkPipelineDepthStencilStateCreateInfo;",
+      "front()LVkStencilOpState;",
+      "sType$Default()LVkPipelineDepthStencilStateCreateInfo;",
+      "stencilTestEnable(Z)LVkPipelineDepthStencilStateCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkPipelineDynamicStateCreateInfo": {
+    "type": "27",
+    "methods": [
+      "calloc(LMemoryStack;)LVkPipelineDynamicStateCreateInfo;",
+      "pDynamicStates(LIntBuffer;)LVkPipelineDynamicStateCreateInfo;",
+      "sType$Default()LVkPipelineDynamicStateCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkPipelineInputAssemblyStateCreateInfo": {
+    "type": "20",
+    "methods": [
+      "calloc(LMemoryStack;)LVkPipelineInputAssemblyStateCreateInfo;",
+      "sType$Default()LVkPipelineInputAssemblyStateCreateInfo;",
+      "topology(I)LVkPipelineInputAssemblyStateCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkPipelineLayoutCreateInfo": {
+    "type": "30",
+    "methods": [
+      "calloc(LMemoryStack;)LVkPipelineLayoutCreateInfo;",
+      "pPushConstantRanges(LVkPushConstantRange$Buffer;)LVkPipelineLayoutCreateInfo;",
+      "pSetLayouts(LLongBuffer;)LVkPipelineLayoutCreateInfo;",
+      "sType$Default()LVkPipelineLayoutCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkPipelineMultisampleStateCreateInfo": {
+    "type": "24",
+    "methods": [
+      "calloc(LMemoryStack;)LVkPipelineMultisampleStateCreateInfo;",
+      "rasterizationSamples(I)LVkPipelineMultisampleStateCreateInfo;",
+      "sType$Default()LVkPipelineMultisampleStateCreateInfo;",
+      "sampleShadingEnable(Z)LVkPipelineMultisampleStateCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkPipelineRasterizationStateCreateInfo": {
+    "type": "23",
+    "methods": [
+      "calloc(LMemoryStack;)LVkPipelineRasterizationStateCreateInfo;",
+      "cullMode(I)LVkPipelineRasterizationStateCreateInfo;",
+      "depthBiasConstantFactor(F)LVkPipelineRasterizationStateCreateInfo;",
+      "depthBiasEnable(Z)LVkPipelineRasterizationStateCreateInfo;",
+      "depthBiasSlopeFactor(F)LVkPipelineRasterizationStateCreateInfo;",
+      "frontFace(I)LVkPipelineRasterizationStateCreateInfo;",
+      "lineWidth(F)LVkPipelineRasterizationStateCreateInfo;",
+      "polygonMode(I)LVkPipelineRasterizationStateCreateInfo;",
+      "sType$Default()LVkPipelineRasterizationStateCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkPipelineShaderStageCreateInfo": {
+    "type": "18",
+    "methods": [
+      "calloc(ILMemoryStack;)LVkPipelineShaderStageCreateInfo$Buffer;",
+      "calloc(LMemoryStack;)LVkPipelineShaderStageCreateInfo;",
+      "module(J)LVkPipelineShaderStageCreateInfo;",
+      "pName(LByteBuffer;)LVkPipelineShaderStageCreateInfo;",
+      "sType$Default()LVkPipelineShaderStageCreateInfo;",
+      "stage(I)LVkPipelineShaderStageCreateInfo;"
+    ],
+    "buffer": [
+      "flip()LCustomBuffer;",
+      "put(LStruct;)LStructBuffer;"
+    ]
+  },
+  "VkPipelineVertexInputDivisorStateCreateInfoEXT": {
+    "type": "1000190001",
+    "methods": [
+      "calloc(LMemoryStack;)LVkPipelineVertexInputDivisorStateCreateInfoEXT;",
+      "pVertexBindingDivisors(LVkVertexInputBindingDivisorDescription$Buffer;)LVkPipelineVertexInputDivisorStateCreateInfoEXT;",
+      "sType$Default()LVkPipelineVertexInputDivisorStateCreateInfoEXT;",
+      "vertexBindingDivisorCount()I"
+    ],
+    "buffer": []
+  },
+  "VkPipelineVertexInputStateCreateInfo": {
+    "type": "19",
+    "methods": [
+      "calloc(LMemoryStack;)LVkPipelineVertexInputStateCreateInfo;",
+      "pNext(LVkPipelineVertexInputDivisorStateCreateInfoEXT;)LVkPipelineVertexInputStateCreateInfo;",
+      "pVertexAttributeDescriptions(LVkVertexInputAttributeDescription$Buffer;)LVkPipelineVertexInputStateCreateInfo;",
+      "pVertexBindingDescriptions(LVkVertexInputBindingDescription$Buffer;)LVkPipelineVertexInputStateCreateInfo;",
+      "sType$Default()LVkPipelineVertexInputStateCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkPipelineViewportStateCreateInfo": {
+    "type": "22",
+    "methods": [
+      "calloc(LMemoryStack;)LVkPipelineViewportStateCreateInfo;",
+      "sType$Default()LVkPipelineViewportStateCreateInfo;",
+      "scissorCount(I)LVkPipelineViewportStateCreateInfo;",
+      "viewportCount(I)LVkPipelineViewportStateCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkPushConstantRange": {
+    "methods": [
+      "calloc(ILMemoryStack;)LVkPushConstantRange$Buffer;"
+    ],
+    "buffer": [
+      "offset(I)LVkPushConstantRange$Buffer;",
+      "size(I)LVkPushConstantRange$Buffer;",
+      "stageFlags(I)LVkPushConstantRange$Buffer;"
+    ]
+  },
+  "VkQueryPoolCreateInfo": {
+    "type": "11",
+    "methods": [
+      "calloc(LMemoryStack;)LVkQueryPoolCreateInfo;",
+      "queryCount(I)LVkQueryPoolCreateInfo;",
+      "queryType(I)LVkQueryPoolCreateInfo;",
+      "sType$Default()LVkQueryPoolCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkQueueFamilyProperties": {
+    "methods": [
+      "calloc(ILMemoryStack;)LVkQueueFamilyProperties$Buffer;",
+      "queueCount()I",
+      "queueFlags()I"
+    ],
+    "buffer": [
+      "capacity()I",
+      "get(I)LStruct;"
+    ]
+  },
+  "VkRenderPassBeginInfo": {
+    "type": "43",
+    "methods": [
+      "calloc(LMemoryStack;)LVkRenderPassBeginInfo;",
+      "framebuffer(J)LVkRenderPassBeginInfo;",
+      "pClearValues(LVkClearValue$Buffer;)LVkRenderPassBeginInfo;",
+      "renderArea(LVkRect2D;)LVkRenderPassBeginInfo;",
+      "renderPass(J)LVkRenderPassBeginInfo;",
+      "sType$Default()LVkRenderPassBeginInfo;"
+    ],
+    "buffer": []
+  },
+  "VkRenderPassCreateInfo2": {
+    "type": "1000109004",
+    "methods": [
+      "calloc(LMemoryStack;)LVkRenderPassCreateInfo2;",
+      "pAttachments(LVkAttachmentDescription2$Buffer;)LVkRenderPassCreateInfo2;",
+      "pDependencies(LVkSubpassDependency2$Buffer;)LVkRenderPassCreateInfo2;",
+      "pSubpasses(LVkSubpassDescription2$Buffer;)LVkRenderPassCreateInfo2;",
+      "sType$Default()LVkRenderPassCreateInfo2;"
+    ],
+    "buffer": []
+  },
+  "VkSamplerCreateInfo": {
+    "type": "31",
+    "methods": [
+      "addressModeU(I)LVkSamplerCreateInfo;",
+      "addressModeV(I)LVkSamplerCreateInfo;",
+      "anisotropyEnable(Z)LVkSamplerCreateInfo;",
+      "calloc(LMemoryStack;)LVkSamplerCreateInfo;",
+      "magFilter(I)LVkSamplerCreateInfo;",
+      "maxAnisotropy(F)LVkSamplerCreateInfo;",
+      "maxLod(F)LVkSamplerCreateInfo;",
+      "minFilter(I)LVkSamplerCreateInfo;",
+      "mipLodBias(F)LVkSamplerCreateInfo;",
+      "mipmapMode(I)LVkSamplerCreateInfo;",
+      "sType$Default()LVkSamplerCreateInfo;"
+    ],
+    "buffer": []
+  },
+  "VkStencilOpState": {
+    "methods": [
+      "compareMask(I)LVkStencilOpState;",
+      "compareOp(I)LVkStencilOpState;",
+      "depthFailOp(I)LVkStencilOpState;",
+      "failOp(I)LVkStencilOpState;",
+      "passOp(I)LVkStencilOpState;",
+      "reference(I)LVkStencilOpState;",
+      "writeMask(I)LVkStencilOpState;"
+    ],
+    "buffer": []
+  },
+  "VkSubpassBeginInfo": {
+    "type": "1000109005",
+    "methods": [
+      "calloc(LMemoryStack;)LVkSubpassBeginInfo;",
+      "contents(I)LVkSubpassBeginInfo;",
+      "sType$Default()LVkSubpassBeginInfo;"
+    ],
+    "buffer": []
+  },
+  "VkSubpassDependency2": {
+    "type": "1000109003",
+    "methods": [
+      "calloc(ILMemoryStack;)LVkSubpassDependency2$Buffer;",
+      "dependencyFlags(I)LVkSubpassDependency2;",
+      "dstAccessMask(I)LVkSubpassDependency2;",
+      "dstStageMask(I)LVkSubpassDependency2;",
+      "dstSubpass(I)LVkSubpassDependency2;",
+      "sType$Default()LVkSubpassDependency2;",
+      "srcAccessMask(I)LVkSubpassDependency2;",
+      "srcStageMask(I)LVkSubpassDependency2;",
+      "srcSubpass(I)LVkSubpassDependency2;"
+    ],
+    "buffer": [
+      "get(I)LStruct;"
+    ]
+  },
+  "VkSubpassDescription2": {
+    "type": "1000109002",
+    "methods": [
+      "calloc(ILMemoryStack;)LVkSubpassDescription2$Buffer;",
+      "colorAttachmentCount(I)LVkSubpassDescription2;",
+      "pColorAttachments(LVkAttachmentReference2$Buffer;)LVkSubpassDescription2;",
+      "pDepthStencilAttachment(LVkAttachmentReference2;)LVkSubpassDescription2;",
+      "pInputAttachments(LVkAttachmentReference2$Buffer;)LVkSubpassDescription2;",
+      "pPreserveAttachments(LIntBuffer;)LVkSubpassDescription2;",
+      "sType$Default()LVkSubpassDescription2;"
+    ],
+    "buffer": [
+      "get(I)LStruct;"
+    ]
+  },
+  "VkSubpassEndInfoKHR": {
+    "type": "1000109006",
+    "methods": [
+      "calloc(LMemoryStack;)LVkSubpassEndInfoKHR;",
+      "sType$Default()LVkSubpassEndInfoKHR;"
+    ],
+    "buffer": []
+  },
+  "VkVertexInputAttributeDescription": {
+    "methods": [
+      "binding(I)LVkVertexInputAttributeDescription;",
+      "calloc(ILMemoryStack;)LVkVertexInputAttributeDescription$Buffer;",
+      "calloc(LMemoryStack;)LVkVertexInputAttributeDescription;",
+      "format(I)LVkVertexInputAttributeDescription;",
+      "location(I)LVkVertexInputAttributeDescription;",
+      "offset(I)LVkVertexInputAttributeDescription;"
+    ],
+    "buffer": [
+      "flip()LCustomBuffer;",
+      "put(LStruct;)LStructBuffer;"
+    ]
+  },
+  "VkVertexInputBindingDescription": {
+    "methods": [
+      "binding(I)LVkVertexInputBindingDescription;",
+      "calloc(ILMemoryStack;)LVkVertexInputBindingDescription$Buffer;",
+      "calloc(LMemoryStack;)LVkVertexInputBindingDescription;",
+      "inputRate(I)LVkVertexInputBindingDescription;",
+      "stride(I)LVkVertexInputBindingDescription;"
+    ],
+    "buffer": [
+      "flip()LCustomBuffer;",
+      "put(LStruct;)LStructBuffer;"
+    ]
+  },
+  "VkVertexInputBindingDivisorDescriptionEXT": {
+    "methods": [
+      "binding(I)LVkVertexInputBindingDivisorDescriptionEXT;",
+      "calloc(ILMemoryStack;)LVkVertexInputBindingDivisorDescriptionEXT$Buffer;",
+      "calloc(LMemoryStack;)LVkVertexInputBindingDivisorDescriptionEXT;",
+      "divisor(I)LVkVertexInputBindingDivisorDescriptionEXT;"
+    ],
+    "buffer": [
+      "flip()LCustomBuffer;",
+      "put(LStruct;)LStructBuffer;"
+    ]
+  },
+  "VkWriteDescriptorSet": {
+    "type": "35",
+    "methods": [
+      "calloc(ILMemoryStack;)LVkWriteDescriptorSet$Buffer;",
+      "descriptorCount(I)LVkWriteDescriptorSet;",
+      "descriptorType(I)LVkWriteDescriptorSet;",
+      "dstArrayElement(I)LVkWriteDescriptorSet;",
+      "dstBinding(I)LVkWriteDescriptorSet;",
+      "dstSet(J)LVkWriteDescriptorSet;",
+      "pBufferInfo(LVkDescriptorBufferInfo$Buffer;)LVkWriteDescriptorSet;",
+      "pImageInfo(LVkDescriptorImageInfo$Buffer;)LVkWriteDescriptorSet;",
+      "pTexelBufferView(LLongBuffer;)LVkWriteDescriptorSet;",
+      "sType$Default()LVkWriteDescriptorSet;"
+    ],
+    "buffer": [
+      "flip()LCustomBuffer;",
+      "get()LStruct;"
+    ]
+  }
+}

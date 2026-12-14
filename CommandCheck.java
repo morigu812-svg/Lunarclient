@@ -54,6 +54,39 @@ public final class CommandCheck {
             expect(vkWaitSemaphores(d,wait.pValues(s.longs(4)),0)==2);
             vkDestroySemaphore(d,h.get(0),null);
             expect(vkCreateShaderModule(d,VkShaderModuleCreateInfo.calloc(s).sType$Default().pCode(ByteBuffer.allocate(20)),null,h)<0);
+            var types=VkDescriptorSetLayoutBinding.calloc(1,s);
+            types.put(VkDescriptorSetLayoutBinding.calloc(s).binding(0).descriptorType(6).descriptorCount(1).stageFlags(1)).flip();
+            expect(vkCreateDescriptorSetLayout(d,VkDescriptorSetLayoutCreateInfo.calloc(s).sType$Default().pBindings(types),null,h)==0);
+            long layout=h.get(0);
+            var capacities=VkDescriptorPoolSize.calloc(1,s);
+            capacities.get(0).type(6).descriptorCount(1);
+            expect(vkCreateDescriptorPool(d,VkDescriptorPoolCreateInfo.calloc(s).sType$Default().maxSets(1).pPoolSizes(capacities),null,h)==0);
+            long descriptorPool=h.get(0);
+            var alloc=VkDescriptorSetAllocateInfo.calloc(s).sType$Default().descriptorPool(descriptorPool).pSetLayouts(s.longs(layout));
+            expect(vkAllocateDescriptorSets(d,alloc,h)==0);
+            long set=h.get(0);
+            expect(vkAllocateDescriptorSets(d,alloc,h)<0);
+            var writes=VkWriteDescriptorSet.calloc(1,s);
+            writes.get(0).sType$Default().dstSet(set).dstBinding(0).descriptorCount(1).descriptorType(6)
+                .pBufferInfo(VkDescriptorBufferInfo.calloc(1,s).buffer(b).range(32));
+            vkUpdateDescriptorSets(d,writes,null);
+            expect(descriptor(set).values.get(0).size()==32);
+            expect(vkResetDescriptorPool(d,descriptorPool,0)==0);
+            invalid(()->descriptor(set));vkDestroyDescriptorPool(d,descriptorPool,null);vkDestroyDescriptorSetLayout(d,layout,null);
+            var features=VkPhysicalDeviceFeatures2.calloc(s).sType$Default();
+            vkGetPhysicalDeviceFeatures2(p,features);
+            expect(org.lwjgl.system.MemoryUtil.memGetInt(features.address()+16+VkPhysicalDeviceFeatures.MULTIDRAWINDIRECT)==1);
+            var limits=VkPhysicalDeviceMemoryProperties.calloc(s);vkGetPhysicalDeviceMemoryProperties(p,limits);
+            expect(limits.memoryHeapCount()==1&&limits.memoryHeaps(0).size()==67108864);
+            expect(KHRExternalMemoryWin32.vkGetMemoryWin32HandlePropertiesKHR(d,1,0,VkMemoryWin32HandlePropertiesKHR.calloc(s))<0);
+            var img=VkImageCreateInfo.calloc(s).sType$Default().format(37).usage(16).imageType(1).samples(1).arrayLayers(1).mipLevels(1);
+            img.extent().set(-1,2,1);expect(vkCreateImage(d,img,null,h)<0);
+            img.extent().set(32,32,1);expect(vkCreateImage(d,img,null,h)==0);
+            var req=VkMemoryRequirements.calloc(s);vkGetImageMemoryRequirements(d,h.get(0),req);
+            expect(req.size()==4096);
+            var mem=VkMemoryAllocateInfo.calloc(s).sType$Default().memoryTypeIndex(0).allocationSize(67108865);
+            expect(vkAllocateMemory(d,mem,null,s.callocLong(1))<0);
+            System.out.println("PASS feature bits, descriptor allocation/write/reset, image sizes and invalid handle rejection");
             System.out.println("PASS surface queries, command lifetime, buffer bounds, timeline polling and SPIR-V rejection");
         }
     }

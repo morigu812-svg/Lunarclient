@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<title>Java 25 実行テスト | KazuClient</title>
+<title>26.4 ZIP 読み込み | KazuClient</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 75% 0,#23385e 0,transparent 60%),#0c1425;color:#f2f8ff;font:16px/1.65 system-ui,-apple-system,"Yu Gothic UI",sans-serif;overflow-wrap:anywhere}
 main{max-width:760px;margin:auto;padding:clamp(18px,5vw,44px) max(18px,env(safe-area-inset-left)) calc(28px + env(safe-area-inset-bottom))}
@@ -24,21 +24,28 @@ button{background:#2c405b;color:#eff6ff;min-height:44px;padding:8px 15px;font-si
 [hidden]{display:none!important}#screen{display:block;width:100%;height:auto;background:#0d1729;border-radius:12px}
 summary{cursor:pointer;min-height:48px;padding:12px 0;color:#b5eadf}button:disabled{opacity:.55}#run{background:#7be6ce;color:#092524;min-height:50px;font-size:16px}
 .controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
-#status[data-state=error]{color:#ffbe94}
+#packLabel{font-size:17px;min-height:56px;width:min(100%,340px)}.busy{opacity:.55}
+#meter{width:min(100%,340px);height:10px;accent-color:#7be6ce;margin-top:14px}
+#packName[data-state=ok]{color:#7be6ce}#packName[data-state=error],#status[data-state=error]{color:#ffbe94}
 </style>
 </head><body><main>
 <nav><b>KazuClient</b><a href="./">← メニューへ</a></nav>
 <header><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M22 2A14 14 0 1 0 30 22Q20 26 15 17T22 2M23 5L25 10L30 12L25 14L23 19L21 14L16 12L21 10Z"/></svg> JAVA EDITION · 26.4</header>
-<h1>Java 25 実行テスト</h1>
-<p>この端末で Java を実行し、描画と音声を確かめます。26.4.jar を選ぶと、ゲームの起動クラスの初期化と起動引数の確認まで試します。</p>
-<aside style="margin-top:16px"><strong>ゲームのプレイには未対応です</strong><p>ここで動くのは検証用の Java プログラムです。ゲーム用の描画・音声ライブラリはまだ動作しません。</p></aside>
+<h1>26.4 の ZIP を読み込む</h1>
+<p>iPad の「ファイル」から Minecraft-26.4-iPad.zip を選ぶと、本体とライブラリ 16 件をまとめて読み込み、起動テストを始めます。解凍は不要です。</p>
+<aside style="margin-top:16px"><strong>現在は起動テストまでです</strong><p>ゲームのプレイには、正規ログインとゲーム用の描画・音声処理への対応が必要です。</p></aside>
 <section>
-<div id="drop"><label>26.4.jar を選ぶ（任意）<input type="file" id="pick" aria-label="26.4.jar を選ぶ"></label>
+<div id="drop"><label id="packLabel">ZIP を選んでテスト<input type="file" id="pack" accept=".zip,application/zip" aria-label="ZIP を選んでテスト"></label>
+<progress id="meter" aria-label="照合済みファイル数" hidden value="0" max="17"></progress>
+<small id="packName">26.4.jar ＋ ライブラリ 16 件</small></div>
+<small>ZIP は端末内で処理し、アップロードしません。Java の実行環境は CheerpJ の公式 CDN から取得します。</small>
+<details id="manual"><summary>JAR を個別に選ぶ・Java だけを試す</summary>
+<div><label>26.4.jar を選ぶ（任意）<input type="file" id="pick" aria-label="26.4.jar を選ぶ"></label>
 <small id="fileText">未選択</small></div>
 <details><summary>追加ライブラリを選ぶ（任意）</summary><p>起動処理の検査に使うファイルです。端末内の一致するものだけを読み込みます。認証情報は入力しないでください。</p><label>ライブラリを追加<input id="extra" type="file" multiple aria-label="ライブラリを追加"></label><small id="counts"></small><ul style="font-size:13px" id="names"></ul></details>
-<small>実行時に CheerpJ の公式 CDN から Java を取得します。選択した JAR は端末内で処理し、アップロードしません。</small>
-<div class="controls"><button id="run">テストを実行</button><button hidden id="reset">リセット</button></div>
-<p role="status" id="status">ファイルを選ばずに実行できます。</p>
+
+<div class="controls"><button id="run">テストを実行</button></div></details><button hidden id="reset">リセット</button>
+<p role="status" id="status">ZIP の選択待ちです。</p>
 <canvas width="768" height="100" id="screen" aria-label="Java が生成した確認音の波形"></canvas>
 <div class="check"><span>Java バージョン</span><b id="java">未実行</b></div><div class="check"><span>WebGPU 描画</span><b id="gpu">未実行</b></div><div class="check"><span>Web Audio</span><b id="audio">未実行</b></div><div class="check"><span>起動クラスの読み込み</span><b id="entry">未実行</b></div><div class="check"><span>起動クラスの初期化</span><b id="init">未実行</b></div><div class="check"><span>起動処理の停止箇所</span><b id="call">未実行</b></div>
 <button hidden id="hear">確認音を再生</button>
@@ -57,6 +64,79 @@ async function verifyFile(file){
  if(hex!==expectedHash)throw Error('ファイル内容が 26.4 正式版と一致しません。')
  return bytes
 }
+// Client-side ZIP reader. Only the exact 17 expected members may be mounted.
+async function readPack(file,notify=()=>{}){
+ const required={'26.4.jar':[expectedHash,expectedSize],...allowed}
+ const check=(ok,message='ZIP が壊れているか、対応していない形式です。元の ZIP を選び直してください。')=>{if(!ok)throw Error(message)}
+ check(file.size>=22&&file.size<=96*1024*1024,'Minecraft-26.4-iPad.zip を選んでください。')
+ const view=async(start,len)=>{
+   check(start>=0&&start+len<=file.size)
+   const buf=await file.slice(start,start+len).arrayBuffer()
+   check(buf.byteLength===len)
+   const v=new DataView(buf)
+   return {u16:i=>v.getUint16(i,true),u32:i=>v.getUint32(i,true),name:(at,n)=>decode.decode(new Uint8Array(buf,at,n))}
+ }
+ const endSize=Math.min(file.size,65557),end=await view(file.size-endSize,endSize)
+ let pos=endSize-22
+ while(pos>=0&&(end.u32(pos)!==0x06054b50||pos+22+end.u16(pos+20)!==endSize))pos--
+ check(pos>=0&&end.u16(pos+4)===0&&end.u16(pos+6)===0)
+ const count=end.u16(pos+10),len=end.u32(pos+12),start=end.u32(pos+16)
+ check(count===end.u16(pos+8)&&count<=32&&len<=65536&&start+len===file.size-endSize+pos)
+ const dir=await view(start,len)
+ const members=new Map()
+ let p=0
+ for(let k=0;k<count;k++){
+   check(p+46<=len&&dir.u32(p)===0x02014b50)
+   const n=dir.u16(p+28),next=p+46+n+dir.u16(p+30)+dir.u16(p+32)
+   check(next<=len&&n>0&&n<=512)
+   const path=dir.name(p+46,n)
+   check(!path.includes('\\')&&!path.includes('\0')&&!path.startsWith('/')&&!path.split('/').some(x=>x==='.'||x==='..'))
+   if(!path.endsWith('/')){
+     const name=path.split('/').pop()
+     check(Object.hasOwn(required,name),'対象外のファイルが含まれています。元の ZIP を選んでください。')
+     check(!members.has(name),name+' が重複しています。')
+     const method=dir.u16(p+10),flags=dir.u16(p+8),packed=dir.u32(p+20),size=dir.u32(p+24),at=dir.u32(p+42)
+     check(!(flags&1)&&(method===0||method===8),'暗号化されていない通常の ZIP を選んでください。')
+     check(size===required[name][1]&&packed>0&&(method===8||packed===size),name+' のサイズが一致しません。')
+     const h=await view(at,30+n)
+     check(h.u32(0)===0x04034b50&&h.u16(6)===flags&&h.u16(8)===method&&h.u16(26)===n&&h.name(30,n)===path)
+     const from=at+30+n+h.u16(28)
+     check(from+packed<=start)
+     members.set(name,{blob:file.slice(from,from+packed),method,size})
+   }
+   p=next
+ }
+ check(p===len)
+ for(const name of Object.keys(required))check(members.has(name),name+' が ZIP にありません。')
+ const parts=[]
+ for(const [name,[sha]] of Object.entries(required)){
+   const {blob,method,size}=members.get(name)
+   let bytes
+   if(method===0)bytes=new Uint8Array(await blob.arrayBuffer())
+   else{
+     check(globalThis.DecompressionStream,'元の未圧縮 ZIP を選んでください。')
+     bytes=new Uint8Array(size)
+     const reader=blob.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
+     let offset=0
+     try{
+       for(;;){
+         const {done,value}=await reader.read()
+         if(done)break
+         check(offset+value.length<=size)
+         bytes.set(value,offset);offset+=value.length
+       }
+       check(offset===size)
+     }finally{await reader.cancel().catch(()=>{})}
+   }
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')
+   check(hash===sha,name+' の内容が一致しません。元の ZIP を選び直してください。')
+   parts.push(bytes)
+   notify(parts.length,members.size)
+ }
+ const [game,...libs]=parts
+ return {game,libs}
+}
+
 'use strict'
 const el=id=>document.getElementById(id)
 const mark=(id,value,state=0)=>{const node=el(id);node.textContent=value;node.dataset.state=state>0?'ok':state<0?'error':''}
@@ -164,18 +244,35 @@ async function bin(path){
  if(!response.ok)throw Error(path+' の読み込みに失敗しました')
  return new Uint8Array(await response.arrayBuffer())
 }
-async function boot(){
- const f=el('pick').files[0]
- el('run').disabled=true;el('pick').disabled=true
+async function boot(pack=null){
+ const f=pack?null:el('pick').files[0]
+ const lock=state=>{for(const id of ['pick','extra','run','pack'])el(id).disabled=state;el('packLabel').classList.toggle('busy',state)}
+ lock(true)
  let game,libs=[]
- el('extra').disabled=true
- if(!f && chosen.size){mark('status','ライブラリを使用するには 26.4.jar を選択してください。',-1);for(const id of ['pick','extra','run'])el(id).disabled=false;return}
- if(f)try{
-   mark('status','26.4.jar を照合中…')
-   game=new Uint8Array(await verifyFile(f));libs=await validated()
+ try{
+   if(pack){
+     chosen.clear();list()
+     el('pick').value='';mark('fileText','未選択')
+     el('manual').open=false
+     el('meter').hidden=false;el('meter').value=0
+     mark('packName',pack.name)
+     mark('status','ZIP の内容を確認中…')
+     const files=await readPack(pack,(n,total)=>{
+       el('meter').value=n
+       mark('status',n+' / '+total+' 件を照合しました')
+     })
+     game=files.game;libs=files.libs
+     mark('packName','17 / 17 件を照合済み · 26.4.jar ＋ ライブラリ 16 件',1)
+   }else if(f){
+     mark('status','26.4.jar を照合中…')
+     game=new Uint8Array(await verifyFile(f));libs=await validated()
+   }else if(chosen.size)throw Error('ライブラリを使用するには 26.4.jar を選択してください。')
  }catch(e){
-   mark('status',e.message,-1);chosen.clear();list();el('extra').disabled=false;el('run').disabled=false;el('pick').disabled=false;return
+   mark('status',e.message||'読み込みに失敗しました。',-1)
+   if(pack){el('meter').hidden=true;mark('packName','ZIP を選び直してください',-1)}
+   lock(false);return
  }
+ el('reset').hidden=false
  const timer=setTimeout(()=>{mark('status','読み込みに時間がかかっています。再試行するにはページを再読み込みしてください。')},60000)
  try{
   mark('status','Java 25 を読み込み中…')
@@ -203,5 +300,11 @@ async function boot(){
 }
 el('reset').onclick=()=>location.reload()
 el('pick').onchange=()=>{mark('fileText',el('pick').files[0]?.name||'未選択')}
-el('run').onclick=boot
+el('run').onclick=()=>boot()
+el('pack').onchange=e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ e.target.value=''
+ boot(file)
+}
 </script></body></html>

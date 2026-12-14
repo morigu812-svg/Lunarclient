@@ -10,5 +10,12 @@ public final class GL {
     public static GLCapabilities getCapabilities(){
         if(capabilities==null)throw new IllegalStateException("uninitialized context");return capabilities;
     }
-    public static void destroy(){capabilities=null;}
+    public static void destroy(){capabilities=null;provider=null;KHRDebug.reset();}
+
+    private static org.lwjgl.system.FunctionProvider provider;
+    public static void create(org.lwjgl.system.FunctionProvider p){provider=java.util.Objects.requireNonNull(p);}
+    public static org.lwjgl.system.FunctionProvider getFunctionProvider(){
+        if(provider==null)provider=org.lwjgl.sdl.SDLVideo::SDL_GL_GetProcAddress;
+        return provider;
+    }
 }

@@ -50,6 +50,7 @@ public final class ALC10 {
         else out.put(out.position(),alcGetInteger(d,key));
     }
     public static boolean alcIsExtensionPresent(long d,CharSequence key){
+        if("ALC_SOFT_system_events".contentEquals(key))return SOFTSystemEvents.alcEventIsSupportedSOFT(6614,6612)==6617;
         return (d==0||valid(d))&&("ALC_ENUMERATION_EXT".contentEquals(key)||"ALC_ENUMERATE_ALL_EXT".contentEquals(key));
     }
     public static String alcGetString(long d,int key){

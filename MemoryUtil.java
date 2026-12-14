@@ -85,4 +85,9 @@ public final class MemoryUtil {
     }
     public static ByteBuffer memUTF8(CharSequence s){return memUTF8(s,true);}
 
+
+    public static long memAddress(CustomBuffer<?> b){return b.address0()+8L*b.position();}
+    public static org.lwjgl.PointerBuffer memAllocPointer(int n){return org.lwjgl.PointerBuffer.allocateDirect(n);}
+    public static void memFree(CustomBuffer<?> b){if(b!=null)b.free();}
+
 }

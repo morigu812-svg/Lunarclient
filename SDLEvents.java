@@ -5,6 +5,7 @@ public final class SDLEvents {
     private static native String text();
     private static native void flush(int lo,int hi);
     public static boolean SDL_PollEvent(SDL_Event e){
+        org.lwjgl.openal.SOFTSystemEvents.pump();
         int code=poll(e!=null);
         if(code==0)return false;
         if(e!=null){
@@ -18,4 +19,3 @@ public final class SDLEvents {
     public static void SDL_FlushEvents(int min,int max){flush(min,max);}
     public static void SDL_PumpEvents(){SDLVideo.screen(27);}
 }
-

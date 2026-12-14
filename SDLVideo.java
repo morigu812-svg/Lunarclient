@@ -9,7 +9,7 @@ public final class SDLVideo {
     public static boolean SDL_ShowWindow(long w){return valid(w)&&video(9,0,0,"")!=0;}
     public static int SDL_GetPrimaryDisplay(){return 1;}
     public static int SDL_GetDisplayForWindow(long w){return valid(w)?1:0;}
-    public static java.nio.IntBuffer SDL_GetDisplays(){return IntBuffer.wrap(new int[]{1});}
+    public static java.nio.IntBuffer SDL_GetDisplays(){return SDLStdinc.displayList();}
     public static String SDL_GetDisplayName(int id){return id==1?"Browser":null;}
     public static float SDL_GetWindowPixelDensity(long w){return valid(w)?video(10,0,0,"")/1000f:0;}
     public static boolean SDL_GetWindowPosition(long w,IntBuffer x,IntBuffer y){
@@ -88,4 +88,30 @@ public final class SDLVideo {
     }
     public static boolean SDL_SetWindowMouseGrab(long w,boolean grab){return valid(w)&&video(28,grab?1:0,0,"")!=0;}
     public static int SDL_GetWindowProperties(long w){return valid(w)?(int)w:0;}
+
+    private static final org.lwjgl.system.BrowserLibrary glLib=new org.lwjgl.system.BrowserLibrary("webgl2",org.lwjgl.opengl.GL33C.class,org.lwjgl.opengl.KHRDebug.class,org.lwjgl.opengl.ARBDirectStateAccess.class);
+    private static boolean loaded;
+    private static native int icon(int w,int h,int pitch,int format,byte[] data,int length);
+    public static boolean SDL_GL_LoadLibrary(java.nio.ByteBuffer name){
+        if(name!=null&&!SDLClipboard.decode(name).isEmpty()){SDLError.error="External GL libraries unavailable";return false;}
+        loaded=screen(29)!=0;
+        if(!loaded)SDLError.error="WebGL 2 unavailable";
+        return loaded;
+    }
+    public static void SDL_GL_UnloadLibrary(){loaded=false;glLib.free();}
+    public static long SDL_GL_GetProcAddress(CharSequence key){
+        if(!loaded&&context==0)return 0;
+        return glLib.getFunctionAddress(key);
+    }
+    public static org.lwjgl.PointerBuffer SDL_GetFullscreenDisplayModes(int id){
+        if(id!=1)return null;
+        var list=org.lwjgl.PointerBuffer.allocateDirect(1);
+        list.put(SDL_DisplayMode.browser().bytes());list.flip();return list;
+    }
+    public static boolean SDL_SetWindowIcon(long w,SDL_Surface image){
+        if(!valid(w)||image==null||image.pixels==null||image.w()>1024||image.h()>1024)return false;
+        int n=Math.multiplyExact(image.pitch,image.h());if(n>8388608)return false;
+        byte[] data=new byte[n];image.pixels.duplicate().get(data);
+        return icon(image.w(),image.h(),image.pitch,image.format,data,n)!=0;
+    }
 }

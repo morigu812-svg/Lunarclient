@@ -337,18 +337,20 @@ function attachInput(canvas){
  input.push=push
  canvas.tabIndex=0;canvas.style.touchAction='none'
  const move=e=>{
-  if(!e.isPrimary)return
+  if(!e.isPrimary||(e.pointerType==='touch'&&hints.get('SDL_TOUCH_MOUSE_EVENTS')==='0'))return
   const rect=canvas.getBoundingClientRect()
   if(!rect.width||!rect.height)return
   const locked=globalThis.document?.pointerLockElement===canvas
   const x=locked?input.x+e.movementX:(e.clientX-rect.left)*canvas.width/rect.width
   const y=locked?input.y+e.movementY:(e.clientY-rect.top)*canvas.height/rect.height
-  push(1024,x,y,x-input.x,y-input.y)
+  const scale=Number(hints.get('SDL_MOUSE_NORMAL_SPEED_SCALE')||1)
+  const factor=Number.isFinite(scale)&&scale>0?scale:1
+  push(1024,x,y,(x-input.x)*factor,(y-input.y)*factor)
   input.x=x;input.y=y
  }
  on(canvas,'pointermove',move)
  for(const kind of ['pointerdown','pointerup','pointercancel'])on(canvas,kind,e=>{
-  if(!e.isPrimary)return
+  if(!e.isPrimary||(e.pointerType==='touch'&&hints.get('SDL_TOUCH_MOUSE_EVENTS')==='0'))return
   move(e)
   const pressed=kind==='pointerdown',button=Math.max(e.button+1,1)
   if(pressed){canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId)}
@@ -418,7 +420,222 @@ function binding(key){
  for(const [handle,obj] of objects)if(obj===value)return handle
  throw Error('Unmanaged GL object')
 }
-const extensions={
+const hints=new Map(),textureLevels=new WeakMap(),bufferTextures=new Map()
+let indirectBuffer=null,portError=0,bufferEpoch=0,deviceWatcher=null
+const audioEvents=[]
+function eventAPI(){
+ const m=globalThis.navigator?.mediaDevices
+ return m&&typeof m.enumerateDevices==='function'&&typeof m.addEventListener==='function'&&'ondevicechange' in m?m:null
+}
+async function deviceEvents(action){
+ const api=eventAPI()
+ if(action===0)return +!!api
+ if(action===3)return audioEvents.shift()||0
+ if(action===2){
+  if(deviceWatcher)api?.removeEventListener('devicechange',deviceWatcher.update)
+  deviceWatcher=null;audioEvents.length=0;return 1
+ }
+ if(!api||deviceWatcher)return Number(!!deviceWatcher)
+ const monitor={revision:0}
+ deviceWatcher=monitor
+ monitor.update=async()=>{
+  const version=++monitor.revision
+  try{
+   const list=(await api.enumerateDevices()).filter(d=>d.kind==='audiooutput')
+   if(deviceWatcher!==monitor||version!==monitor.revision)return
+   const ids=list.map(d=>d.deviceId),current=list[0]?.groupId||ids[0]||''
+   if(monitor.ids){
+    if(ids.some(id=>!monitor.ids.includes(id))||ids.length>monitor.ids.length)audioEvents.push(6615)
+    if(monitor.ids.some(id=>!ids.includes(id))||ids.length<monitor.ids.length)audioEvents.push(6616)
+    if(current!==monitor.current)audioEvents.push(6614)
+    if(audioEvents.length>32)audioEvents.splice(0,audioEvents.length-32)
+   }
+   monitor.ids=ids;monitor.current=current
+  }catch{ /* Safari may omit output devices until permission is granted. */ }
+ }
+ api.addEventListener('devicechange',monitor.update)
+ await monitor.update()
+ return 1
+}
+function bridgeError(code=0x502){if(!portError)portError=code;return 0}
+function bufferOp(target,fn){
+ if(target!==0x8f3f&&target!==0x8c2a)return fn(target)
+ const saved=gl.getParameter(gl.COPY_WRITE_BUFFER_BINDING)
+ const selected=target===0x8f3f?indirectBuffer:texBufferBinding
+ if(!selected)return bridgeError()
+ gl.bindBuffer(gl.COPY_WRITE_BUFFER,selected)
+ try{return fn(gl.COPY_WRITE_BUFFER)}finally{gl.bindBuffer(gl.COPY_WRITE_BUFFER,saved)}
+}
+let texBufferBinding=null
+function readCommands(buffer,offset,n){
+ if(!buffer||offset<0||n<0||n>67108864)throw RangeError('GPU read range')
+ const prior=gl.getParameter(gl.COPY_READ_BUFFER_BINDING)
+ gl.bindBuffer(gl.COPY_READ_BUFFER,buffer)
+ try{
+  const size=gl.getBufferParameter(gl.COPY_READ_BUFFER,gl.BUFFER_SIZE)
+  if(n===0)n=size-offset
+  if(n<0||n>67108864||offset+n>size)throw RangeError('GPU buffer bounds')
+  const bytes=new Uint8Array(n)
+  gl.getBufferSubData(gl.COPY_READ_BUFFER,offset,bytes)
+  return bytes
+ }finally{gl.bindBuffer(gl.COPY_READ_BUFFER,prior)}
+}
+function indirect(mode,type,offset,count,stride){
+ const indexBytes=({5121:1,5123:2,5125:4})[type]
+ if(type&&!indexBytes)return bridgeError(0x500)
+ const bytes=readCommands(indirectBuffer,offset,(count-1)*stride+(type?20:16))
+ const view=new DataView(bytes.buffer)
+ const ext=gl.getExtension('WEBGL_draw_instanced_base_vertex_base_instance')
+ refreshTextures()
+ for(let i=0;i<count;i++){
+  const at=i*stride
+  const size=view.getUint32(at,true),instances=view.getUint32(at+4,true),first=view.getUint32(at+8,true)
+  const base=type?view.getInt32(at+12,true):0,instance=view.getUint32(at+(type?16:12),true)
+  if(!size||!instances)continue
+  if(base||instance){
+   if(!ext)return bridgeError()
+   if(type)ext.drawElementsInstancedBaseVertexBaseInstanceWEBGL(mode,size,type,first*indexBytes,instances,base,instance)
+   else ext.drawArraysInstancedBaseInstanceWEBGL(mode,first,size,instances,instance)
+  }else if(type)gl.drawElementsInstanced(mode,size,type,first*indexBytes,instances)
+  else gl.drawArraysInstanced(mode,first,size,instances)
+ }
+}
+function rememberLevel(texture,l,w,h,internal){
+ if(!texture)return
+ if(!textureLevels.has(texture))textureLevels.set(texture,new Map())
+ textureLevels.get(texture).set(l,{w,h,internal})
+}
+// WebGL 2 has no GL_TEXTURE_BUFFER. Pack supported formats into rows of a 2D texture.
+function refreshTextures(){
+ for(const [texture,entry] of bufferTextures){
+  if(entry.epoch===bufferEpoch)continue
+  const spec={
+   0x8058:[gl.RGBA,gl.UNSIGNED_BYTE,Uint8Array,4],
+   0x822e:[gl.RED,gl.FLOAT,Float32Array,4],
+   0x8235:[gl.RED_INTEGER,gl.INT,Int32Array,4],
+   0x8236:[gl.RED_INTEGER,gl.UNSIGNED_INT,Uint32Array,4],
+   0x8814:[gl.RGBA,gl.FLOAT,Float32Array,16],
+   0x8d82:[gl.RGBA_INTEGER,gl.INT,Int32Array,16],
+   0x8d70:[gl.RGBA_INTEGER,gl.UNSIGNED_INT,Uint32Array,16],
+   0x8d7c:[gl.RGBA_INTEGER,gl.UNSIGNED_BYTE,Uint8Array,4]
+  }[entry.internal]
+  if(!spec){bridgeError(0x500);continue}
+  const [fmt,type,View,step]=spec,data=readCommands(entry.buffer,0,0)
+  const n=Math.floor(data.length/step),limit=gl.getParameter(gl.MAX_TEXTURE_SIZE)
+  const w=Math.max(1,Math.min(n,limit)),h=Math.max(1,Math.ceil(n/w))
+  if(h>limit){bridgeError(0x501);continue}
+  const bytes=new Uint8Array(w*h*step);bytes.set(data.subarray(0,n*step))
+  const old=gl.getParameter(gl.TEXTURE_BINDING_2D)
+  try{
+   gl.bindTexture(gl.TEXTURE_2D,texture)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
+   gl.texImage2D(gl.TEXTURE_2D,0,entry.internal,w,h,0,fmt,type,new View(bytes.buffer))
+   rememberLevel(texture,0,n,1,entry.internal)
+   entry.epoch=bufferEpoch
+  }finally{gl.bindTexture(gl.TEXTURE_2D,old)}
+ }
+}
+function adaptBufferShader(text){
+ const vars=new Set()
+ text=text.replace(/\b([iu]?)samplerBuffer\s+(\w+)/g,(_,prefix,name)=>{vars.add(name);return prefix+'sampler2D '+name})
+ if(!vars.size)return text
+ // A helper evaluates the index once, including compound index expressions.
+ let result='',last=0
+ const rx=/\btexelFetch\s*\(\s*(\w+)\s*,/g
+ for(let match;(match=rx.exec(text));){
+  const name=match[1];if(!vars.has(name))continue
+  let depth=1,i=rx.lastIndex
+  for(;i<text.length&&depth;i++){if(text[i]==='(')depth++;if(text[i]===')')depth--}
+  if(depth)break
+  result+=text.slice(last,match.index)+'texelFetch('+name+',kazuCoord(int('+text.slice(rx.lastIndex,i-1)+'),textureSize('+name+',0).x),0)'
+  last=rx.lastIndex=i
+ }
+ result+=text.slice(last)
+ return result.replace(/\bvoid\s+main\s*\(/,'ivec2 kazuCoord(int i,int w){return ivec2(i%w,i/w);}\nvoid main(')
+}
+const portNatives={
+ async Java_org_lwjgl_openal_SOFTSystemEvents_events(lib,action){return deviceEvents(action)},
+ async Java_org_lwjgl_opengl_ARBDrawIndirect_execute(lib,mode,type,offset,count,stride){
+  try{indirect(mode,type,offset,count,stride)}catch{bridgeError()}
+ },
+ async Java_org_lwjgl_opengl_GL33C_raster(lib,op,a,b,c){
+  if(op===1){
+   const ext=gl.getExtension('EXT_clip_control')
+   if(ext)ext.clipControlEXT(a,b)
+   else if(a!==0x8ca1||b!==0x935e)bridgeError()
+  }else if(op===2){
+   if(a!==gl.TEXTURE_2D&&a!==0x8c2a)return bridgeError(0x500)
+   const info=textureLevels.get(gl.getParameter(gl.TEXTURE_BINDING_2D))?.get(b)
+   if(!info)return 0
+   return ({4096:info.w,4097:info.h,4099:info.internal,0x8071:1,0x86a1:0})[c]??bridgeError(0x500)
+  }else if(op===3){
+   const ext=gl.getExtension('WEBGL_polygon_mode')
+   if(ext)ext.polygonModeWEBGL(a,b)
+   else if(a!==0x408||b!==0x1b02)bridgeError()
+  }else if(op===4){
+   const texture=gl.getParameter(gl.TEXTURE_BINDING_2D)
+   if(!texture||a!==0x8c2a)return bridgeError()
+   if(!c)bufferTextures.delete(texture)
+   else{bufferTextures.set(texture,{internal:b,buffer:getGL(c),epoch:-1});refreshTextures()}
+  }
+  return 0
+ },
+ async Java_org_lwjgl_sdl_SDLClipboard_read(){
+  try{return await navigator.clipboard.readText()}catch{return null}
+ },
+ async Java_org_lwjgl_sdl_SDLClipboard_write(lib,value){
+  try{await navigator.clipboard.writeText(String(value));return 1}catch{return 0}
+ },
+ async Java_org_lwjgl_sdl_SDLHints_hint(lib,k,v){
+  const key=String(k),value=String(v)
+  if(!['SDL_TOUCH_MOUSE_EVENTS','SDL_MOUSE_RELATIVE_MODE_CENTER','SDL_MOUSE_NORMAL_SPEED_SCALE'].includes(key))return 0
+  if(value==='')hints.delete(key);else hints.set(key,value)
+  return 1
+ },
+ async Java_org_lwjgl_sdl_SDLMisc_open(lib,value){
+  let url
+  try{url=new URL(String(value))}catch{return 0}
+  if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return 0
+  const link=document.createElement('a')
+  link.textContent=url.href;link.href=url.href;link.rel='noopener noreferrer';link.target='_blank'
+  const dlg=document.createElement('dialog'),cancel=document.createElement('button')
+  cancel.textContent='キャンセル';dlg.append(link,cancel);document.body.append(dlg)
+  try{
+   return await new Promise(resolve=>{
+    dlg.onclose=()=>resolve(0);cancel.onclick=()=>dlg.close()
+    link.onclick=()=>{resolve(1);dlg.close()};dlg.showModal()
+   })
+  }finally{dlg.remove()}
+ },
+ async Java_org_lwjgl_sdl_SDLMessageBox_choose(lib,flags,title,body,labels){
+  const dlg=document.createElement('dialog'),heading=document.createElement('h3'),p=document.createElement('p')
+  dlg.setAttribute('role',flags&16?'alertdialog':'dialog');heading.textContent=String(title);p.textContent=String(body)
+  dlg.append(heading,p)
+  const buttons=String(labels).split('\u001f')
+  for(let i=0;i<buttons.length;i++){
+   const button=document.createElement('button');button.textContent=buttons[i];button.onclick=()=>dlg.close(String(i));dlg.append(button)
+  }
+  document.body.append(dlg)
+  try{return await new Promise(resolve=>{dlg.onclose=()=>resolve(dlg.returnValue===''?-1:Number(dlg.returnValue));dlg.showModal()})}
+  finally{dlg.remove()}
+ },
+ async Java_org_lwjgl_sdl_SDLVideo_icon(lib,w,h,pitch,format,bytes,length){
+  if(![0x16762004,0x16362004].includes(format))return 0
+  const icon=document.createElement('canvas');icon.width=w;icon.height=h
+  const c=icon.getContext('2d'),data=c.createImageData(w,h),swap=format===0x16362004?2:0
+  const rgba=new Uint8Array(bytes.slice(bytes.length-length))
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const p=y*pitch+4*x,q=(y*w+x)*4
+   data.data[q]=rgba[p+swap];data.data[q+1]=rgba[p+1];data.data[q+2]=rgba[p+2-swap];data.data[q+3]=rgba[p+3]
+  }
+  c.putImageData(data,0,0)
+  let link=document.getElementById('windowIcon')
+  if(!link){link=document.createElement('link');link.id='windowIcon';link.rel='icon';document.head.append(link)}
+  link.href=icon.toDataURL();return 1
+ }
+}
+const extensions={...portNatives,
  async Java_org_lwjgl_opengl_ARBVertexAttribBinding_vertex(lib,...values){setVertex(...values)},
  async Java_org_lwjgl_opengl_GL33C_pixels(lib,x,y,w,h,fmt,type,dest,n){
   const out=new Uint8Array(n)
@@ -535,7 +752,7 @@ const extensions={
    case 1:return input.y
    case 2:return input.mask
    case 3:surface.style.cursor=v?'auto':'none';return 1
-   case 4:if(v){if(!surface.requestPointerLock)return 0;try{await surface.requestPointerLock()}catch{return 0}return +(document.pointerLockElement===surface)}
+   case 4:if(v){if(hints.get('SDL_MOUSE_RELATIVE_MODE_CENTER')==='1'){input.x=surface.width/2;input.y=surface.height/2}if(!surface.requestPointerLock)return 0;try{await surface.requestPointerLock()}catch{return 0}return +(document.pointerLockElement===surface)}
     if(document.pointerLockElement===surface)document.exitPointerLock();return 1
    case 5:input.x=v;return 1
    case 6:input.y=v;return 1
@@ -557,12 +774,12 @@ const extensions={
  async Java_org_lwjgl_opengl_GL33C_blit(lib,...params){gl.blitFramebuffer(...params)},
  async Java_org_lwjgl_opengl_GL33C_bytes(lib,op,t,l,x,y,w,h,fmt,type,data,n){
   const bytes=data==null?null:new Uint8Array(data.slice(data.length-n))
-  if(op===3){gl.bufferSubData(t,l,bytes);return}
+  if(op===3){bufferEpoch++;bufferOp(t,target=>gl.bufferSubData(target,l,bytes));return}
   const View=({5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5124:Int32Array,5125:Uint32Array,
    5126:Float32Array,5131:Uint16Array,32819:Uint16Array,32820:Uint16Array,33635:Uint16Array,34042:Uint32Array})[type]
   if(!View&&bytes)throw Error('Unsupported WebGL pixel type')
   const pixels=bytes?new View(bytes.buffer):null
-  if(op===1)gl.texImage2D(t,l,x,w,h,y,fmt,type,pixels)
+  if(op===1){gl.texImage2D(t,l,x,w,h,y,fmt,type,pixels);if(t===gl.TEXTURE_2D)rememberLevel(gl.getParameter(gl.TEXTURE_BINDING_2D),l,w,h,x)}
   else gl.texSubImage2D(t,l,x,y,w,h,fmt,type,pixels)
  }
 }
@@ -579,7 +796,7 @@ const webBindings={...extensions,
    case 4:surface.setAttribute('aria-label',String(title));return 1
    case 6:return surface.width
    case 7:return surface.height
-   case 8:objects.clear();gl=null;return 1
+   case 8:objects.clear();bufferTextures.clear();indirectBuffer=null;texBufferBinding=null;portError=0;gl=null;return 1
    case 9:surface.hidden=false;return 1
    case 10:return Math.round(1000*surface.width/Math.max(1,surface.getBoundingClientRect().width))
    case 11:return Math.round(surface.getBoundingClientRect().left)
@@ -614,15 +831,17 @@ const webBindings={...extensions,
    case 26:if(a!==0&&a!==1)return 0;interval=a;return 1
    case 27:await new Promise(done=>setTimeout(done,0));return 1
    case 28:return extensions.Java_org_lwjgl_sdl_SDLMouse_pointer(lib,4,a)
+   case 29:return Number(!!globalThis.WebGL2RenderingContext)
    default:return 0
   }
  },
  async Java_org_lwjgl_opengl_GL33C_color(lib,r,g,b,a){gl.clearColor(r,g,b,a)},
- async Java_org_lwjgl_opengl_GL33C_source(lib,id,source){gl.shaderSource(getGL(id),String(source))},
+ async Java_org_lwjgl_opengl_GL33C_source(lib,id,source){gl.shaderSource(getGL(id),adaptBufferShader(String(source)))},
  async Java_org_lwjgl_opengl_GL33C_upload(lib,target,bytes,n,usage){
-  gl.bufferData(target,new Uint8Array(bytes.slice(bytes.length-n)),usage)
+  bufferEpoch++;bufferOp(target,t=>gl.bufferData(t,new Uint8Array(bytes.slice(bytes.length-n)),usage))
  },
  async Java_org_lwjgl_opengl_GL33C_op(lib,code,a,b,c,d,e,f){
+  if(code===13||code===14||code===54||code===55)refreshTextures()
   switch(code){
    case 1:gl.viewport(a,b,c,d);break
    case 2:gl.clear(a);break
@@ -633,13 +852,23 @@ const webBindings={...extensions,
    case 7:gl.linkProgram(getGL(a));break
    case 8:gl.useProgram(getGL(a));break
    case 9:return saveGL(gl.createBuffer())
-   case 10:gl.bindBuffer(a,getGL(b));break
+   case 10:
+    if(a===0x8f3f)indirectBuffer=getGL(b)
+    else if(a===0x8c2a)texBufferBinding=getGL(b)
+    else gl.bindBuffer(a,getGL(b))
+    break
    case 11:gl.vertexAttribPointer(a,b,c,!!d,e,f);break
    case 12:gl.enableVertexAttribArray(a);break
    case 13:gl.drawElements(a,b,c,d);break
    case 14:gl.drawArrays(a,b,c);break
-   case 15:return gl.getError()
-   case 16:gl.deleteBuffer(getGL(a));objects.delete(a);break
+   case 15:if(portError){const e=portError;portError=0;return e}return gl.getError()
+   case 16:{
+    const obj=getGL(a)
+    if(indirectBuffer===obj)indirectBuffer=null
+    if(texBufferBinding===obj)texBufferBinding=null
+    for(const [tex,record] of bufferTextures)if(record.buffer===obj)bufferTextures.delete(tex)
+    gl.deleteBuffer(obj);objects.delete(a);break
+   }
    case 17:gl.deleteShader(getGL(a));objects.delete(a);break
    case 18:gl.deleteProgram(getGL(a));objects.delete(a);break
    case 19:return Number(gl.getShaderParameter(getGL(a),b))
@@ -652,8 +881,8 @@ const webBindings={...extensions,
    case 26:gl.blendEquationSeparate(a,b);break
    case 27:gl.activeTexture(a);break
    case 28:return saveGL(gl.createTexture())
-   case 29:gl.bindTexture(a,getGL(b));break
-   case 30:gl.deleteTexture(getGL(a));objects.delete(a);break
+   case 29:gl.bindTexture(a===0x8c2a?gl.TEXTURE_2D:a,getGL(b));break
+   case 30:bufferTextures.delete(getGL(a));gl.deleteTexture(getGL(a));objects.delete(a);break
    case 31:return saveGL(gl.createFramebuffer())
    case 32:return saveGL(gl.createVertexArray())
    case 33:return saveGL(gl.createSampler())
@@ -675,8 +904,8 @@ const webBindings={...extensions,
    case 49:gl.uniformBlockBinding(getGL(a),b,c);break
    case 50:if(a!==-1)gl.uniform1i(getGL(a),b);break
    case 51:gl.bindBufferRange(a,b,getGL(c),d,e);break
-   case 52:gl.bufferData(a,b,c);break
-   case 53:gl.copyBufferSubData(a,b,c,d,e);break
+   case 52:bufferEpoch++;bufferOp(a,t=>gl.bufferData(t,b,c));break
+   case 53:bufferEpoch++;gl.copyBufferSubData(a,b,c,d,e);break
    case 54:gl.drawArraysInstanced(a,b,c,d);break
    case 55:if(f!==0)throw Error('baseVertex');gl.drawElementsInstanced(a,b,c,d,e);break
    case 56:gl.drawBuffers([a]);break
@@ -846,7 +1075,7 @@ async function boot(pack=null){
   const loader=document.createElement('script')
   loader.src='https://cjrtnc.leaningtech.com/5.0/loader.js'
   await new Promise((yes,no)=>{loader.onload=yes;loader.onerror=()=>no(Error('CheerpJ を読み込めません'));document.head.appendChild(loader)})
-  const [bridge,jopt]=await Promise.all([bin('boot25.jar?v=gl4'),game?bin('jopt-simple-5.0.4.jar'):null])
+  const [bridge,jopt]=await Promise.all([bin('boot25.jar?v=gl5'),game?bin('jopt-simple-5.0.4.jar'):null])
   await cheerpjInit({version:25,natives:{...ioNatives,
    async Java_kazu_Boot_report(lib,key,text,state){let msg=String(text);if(String(key)==='call'){if(msg.includes('brigadier'))msg='Brigadier が必要です';if(msg.includes('MissingRequiredOptionsException'))msg='起動引数の確認まで到達 · 正規認証が必要です'}mark(String(key),msg,state)},
    async Java_kazu_Boot_geometry(lib,data,count){await draw(data,count)},

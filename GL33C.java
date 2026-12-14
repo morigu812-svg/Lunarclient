@@ -12,10 +12,12 @@ public final class GL33C {
     public static void glClear(int mask){op(2,mask,0,0,0,0,0);}
     public static int glCreateShader(int type){return op(3,type,0,0,0,0,0);}
     public static void glShaderSource(int id,CharSequence text){source(id,text.toString());}
-    public static void glCompileShader(int id){op(4,id,0,0,0,0,0);}
+    public static void glCompileShader(int id){op(4,id,0,0,0,0,0);
+        if(glGetShaderi(id,0x8b81)==0)KHRDebug.emit(0x8248,0x824c,id,0x9146,KHRDebug.label(0x82e1,id)+" "+glGetShaderInfoLog(id,2048));}
     public static int glCreateProgram(){return op(5,0,0,0,0,0,0);}
     public static void glAttachShader(int p,int s){op(6,p,s,0,0,0,0);}
-    public static void glLinkProgram(int p){op(7,p,0,0,0,0,0);}
+    public static void glLinkProgram(int p){op(7,p,0,0,0,0,0);
+        if(glGetProgrami(p,0x8b82)==0)KHRDebug.emit(0x8248,0x824c,p,0x9146,KHRDebug.label(0x82e2,p)+" "+glGetProgramInfoLog(p,2048));}
     public static void glUseProgram(int p){op(8,p,0,0,0,0,0);}
     public static int glGenBuffers(){return op(9,0,0,0,0,0,0);}
     public static void glBindBuffer(int target,int id){op(10,target,id,0,0,0,0);}
@@ -29,7 +31,8 @@ public final class GL33C {
     public static void glEnableVertexAttribArray(int i){op(12,i,0,0,0,0,0);}
     public static void glDrawElements(int mode,int n,int type,long offset){op(13,mode,n,type,Math.toIntExact(offset),0,0);}
     public static void glDrawArrays(int mode,int first,int count){op(14,mode,first,count,0,0,0);}
-    public static int glGetError(){return op(15,0,0,0,0,0,0);}
+    public static int glGetError(){int error=op(15,0,0,0,0,0,0);
+        if(error!=0)KHRDebug.emit(0x8246,0x824c,error,0x9146,"WebGL error 0x"+Integer.toHexString(error));return error;}
     public static void glDeleteBuffers(int id){op(16,id,0,0,0,0,0);}
     public static void glDeleteShader(int id){op(17,id,0,0,0,0,0);}
     public static void glDeleteProgram(int id){op(18,id,0,0,0,0,0);}
@@ -197,4 +200,9 @@ public final class GL33C {
         int n=Math.multiplyExact(Math.multiplyExact(w,h),4);
         glTexSubImage2D(target,level,x,y,w,h,format,type,org.lwjgl.system.MemoryUtil.memByteBuffer(addr,n));
     }
+
+    static native int raster(int op,int a,int b,int c);
+    public static int glGetTexLevelParameteri(int target,int level,int pname){return raster(2,target,level,pname);}
+    public static void glPolygonMode(int face,int mode){raster(3,face,mode,0);}
+    public static void glTexBuffer(int target,int format,int buffer){raster(4,target,format,buffer);}
 }

@@ -15,4 +15,5 @@ public final class SDL_DisplayMode {
     public int w(){return values.getInt(8);}
     public int h(){return values.getInt(12);}
     public float refresh_rate(){return values.getFloat(20);}
+    ByteBuffer bytes(){return values.duplicate();}
 }

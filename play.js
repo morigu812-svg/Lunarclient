@@ -18,5 +18,6 @@ function javaHelp(){return box('KazuClient · Java 26.4',
  info(T('初回はブラウザでローカルネットワークへのアクセスを許可します。ゲーム画面が出たら Singleplayer または Multiplayer を選びます。','Allow local network access when prompted. Choose Singleplayer or Multiplayer in the game.'))+
  info(T('接続先はこの PC の 127.0.0.1 です。ゲーム画面と操作は Render に送信されません。音声はこの PC で再生されます。','Video and input stay on your PC at 127.0.0.1. Audio plays locally.'))+
  done('live',T('Java 26.4 に接続','Connect to Java 26.4'),'Play')+
+ '<a class="linkbtn" href="./region.html">'+I('Map',18)+T('ゲストで地形を編集','Guest terrain editor')+'</a>'+
  '<a class="linkbtn" href="./java25.html">'+I('FileSearch',18)+T('iPad · ZIP で起動テスト','iPad · Test startup from ZIP')+'</a>'+
  '<a class="linkbtn" href="./jar.html">'+I('FileSearch',18)+T('JAR と端末の確認（起動不可）','Check JAR and device · test only')+'</a>')}

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-q0I4viQqlPmRCpZYLCLXbs5Khp1RBmPI8d0JIkt39H8='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Java 26.4 の JAR を確認 | KazuClient</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 75% 0,#23385e 0,transparent 60%),#0c1425;color:#f2f8ff;font:16px/1.65 system-ui,-apple-system,"Yu Gothic UI",sans-serif;overflow-wrap:anywhere}
+main{max-width:760px;margin:auto;padding:clamp(18px,5vw,44px) max(18px,env(safe-area-inset-left)) calc(28px + env(safe-area-inset-bottom))}
+nav,header,.check,label,button{display:flex;align-items:center;gap:12px}nav{justify-content:space-between;margin-bottom:28px}nav b{letter-spacing:1.4px;font-size:14px}a{display:inline-flex;align-items:center;min-height:44px;color:#b5eadf;text-decoration:none;font-size:14px}
+header{gap:14px;color:#86ebd5;font-weight:bold;font-size:14px;letter-spacing:1px}svg{flex:none}h1{font-size:clamp(25px,4.3vw,33px);line-height:1.36;margin:12px 0}
+p{margin:8px 0;color:#c2cede}section{margin:22px 0 16px;padding:clamp(16px,4vw,28px);background:#131f34;border:1px solid #384962;border-radius:20px;box-shadow:0 20px 60px #02071238}
+#drop{border:1px dashed #6282a1;display:grid;place-items:center;text-align:center;padding:24px 10px;border-radius:13px;background:#0d182b}#drop.over{border-color:#64dec7;background:#13434c}
+label,button{position:relative;justify-content:center;min-height:50px;border-radius:10px;color:#092524;background:#7be6ce;border:0;font:inherit;font-weight:bold;padding:10px 20px;cursor:pointer;touch-action:manipulation}
+label:focus-within,button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:4px}input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+small{font-size:14px;display:block;color:#b6c6d9;margin-top:10px}#fileText{font-weight:600;margin:16px 0 8px}
+.check{padding:13px 0;justify-content:space-between;gap:14px;border-top:1px solid #ffffff18}.check span{font-size:14px;color:#bad0e4}.check b{font-size:15px;text-align:right}b[data-state=ok]{color:#7fe7ce}b[data-state=error],#fileText[data-state=error]{color:#ffbe94}
+aside{padding:15px 18px;background:#262636;border-radius:12px;border-left:3px solid #ffbe94}aside strong{color:#ffceac}aside p{font-size:14px;margin-bottom:0}
+button{background:#2c405b;color:#eff6ff;min-height:44px;padding:8px 15px;font-size:14px}
+#retry[hidden]{display:none}footer{font-size:13px;color:#93aaca;margin-top:21px}
+@media(max-width:450px){nav{margin-bottom:13px}.check{align-items:flex-start;flex-direction:column;gap:2px}.check b{text-align:left}#drop{padding:18px 8px}}
+</style>
+</head><body><main>
+<nav><b>KazuClient</b><a href="./">← メニューへ</a></nav>
+<header><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M22 2A14 14 0 1 0 30 22Q20 26 15 17T22 2M23 5L25 10L30 12L25 14L23 19L21 14L16 12L21 10Z"/></svg> JAVA EDITION · 26.4</header>
+<h1>ゲームの JAR を確認</h1>
+<p>この端末のブラウザ内で、ファイルと描画機能を検査します。JAR の実行、送信、保存は行いません。</p>
+<section>
+<div id="drop"><label><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3ZM3 10h18"/></svg>JAR を選ぶ<input type="file" id="pick" aria-label="JAR を選ぶ"></label>
+<small>iPad では「ファイル」から 26.4.jar を選択</small></div>
+<div id="fileText" role="status">ファイル未選択</div>
+<div class="check"><span>正式版との照合</span><b id="hash">未確認</b></div>
+<div class="check"><span>クライアントの起動クラス</span><b id="entry">未確認</b></div>
+<div class="check"><span>JAR 内のバージョン情報</span><b id="version">未確認</b></div>
+<div class="check"><span>WebGPU の描画と読み出し</span><b id="graphics" aria-live="polite">検査中…</b></div>
+<button id="retry" hidden>描画を再検査</button>
+</section>
+<aside><strong>このページではゲームを起動できません</strong><p>Java 版 26.4 の実行には、JAR のほかに外部ライブラリやゲームデータが必要です。描画テストに合格しても、ゲーム全体をブラウザ内で実行できることを示すものではありません。</p></aside>
+<footer>対象は Minecraft Java Edition 26.4 正式版のクライアント JAR です。サーバー用や変更済みのファイルは対象外です。</footer>
+</main>
+<script>
+'use strict'
+const expectedSize=42626456
+const expectedHash='14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3'
+const decode=new TextDecoder()
+async function verifyFile(file){
+ if(file.size!==expectedSize)throw Error('26.4 正式版とファイルサイズが異なります。')
+ if(!globalThis.crypto?.subtle)throw Error('このブラウザでは照合できません。HTTPS で開いてください。')
+ const bytes=await file.arrayBuffer()
+ const hex=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')
+ if(hex!==expectedHash)throw Error('ファイル内容が 26.4 正式版と一致しません。')
+ return bytes
+}
+// Only inspect a verified archive. Do not extract files onto the device.
+function findEntries(bytes){
+ const view=new DataView(bytes),u16=i=>view.getUint16(i,true),u32=i=>view.getUint32(i,true)
+ let end=bytes.byteLength-22
+ while(end>=bytes.byteLength-65557&&u32(end)!==0x06054b50)end--
+ if(end<bytes.byteLength-65557)throw Error('JAR の目次が見つかりません。')
+ const found=new Map(),wanted=['net/minecraft/client/main/Main.class','version.json','joptsimple/ValueConverter.class']
+ let p=u32(end+16)
+ for(let i=0;i<u16(end+10);i++){
+   if(u32(p)!==0x02014b50)throw Error('JAR の目次が壊れています。')
+   const len=u16(p+28)
+   if(wanted.some(s=>s.length===len)){
+     const name=decode.decode(new Uint8Array(bytes,p+46,len))
+     if(wanted.includes(name)){
+       const l=u32(p+42)
+       if(u32(l)!==0x04034b50)throw Error('エントリを確認できません。')
+       const begin=l+30+u16(l+26)+u16(l+28)
+       found.set(name,{method:u16(p+10),data:new Uint8Array(bytes,begin,u32(p+20)),size:u32(p+24)})
+     }
+   }
+   p+=46+len+u16(p+30)+u16(p+32)
+ }
+ return found
+}
+async function expand(entry){
+ if(!entry||entry.size>2097152)throw Error('必要な項目を読み込めません。')
+ if(entry.method===0)return entry.data
+ if(entry.method!==8||!globalThis.DecompressionStream)throw Error('展開機能が利用できません。')
+ const stream=new Blob([entry.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
+ const result=await new Response(stream).arrayBuffer()
+ if(result.byteLength!==entry.size)throw Error('読み込みに失敗しました。')
+ return new Uint8Array(result)
+}
+async function readMeta(entries){
+ const main=await expand(entries.get('net/minecraft/client/main/Main.class'))
+ const v=new DataView(main.buffer,main.byteOffset,main.byteLength)
+ if(v.getUint32(0)!==0xcafebabe)throw Error('起動クラスを確認できません。')
+ const info=JSON.parse(decode.decode(await expand(entries.get('version.json'))))
+ return {id:info.id,java:info.java_version,format:v.getUint16(6),hasConverter:entries.has('joptsimple/ValueConverter.class')}
+}
+
+const ui=id=>document.getElementById(id)
+const show=(id,value,state='')=>{ui(id).textContent=value;ui(id).dataset.state=state}
+let serial=0
+async function inspect(file){
+ if(!file)return
+ const id=++serial
+ show('fileText',file.name+' を確認中…')
+ show('hash','照合中…');show('entry','未確認');show('version','未確認')
+ let bytes
+ try{bytes=await verifyFile(file)}catch(e){
+   if(id!==serial)return
+   show('fileText',file.name,'error');show('hash',e.message,'error');return
+ }
+ if(id!==serial)return
+ show('hash','一致 · SHA-256','ok')
+ show('fileText',file.name+'  ·  '+(file.size/1048576).toFixed(1)+' MiB')
+ try{
+   const info=await readMeta(findEntries(bytes))
+   if(id!==serial)return
+   show('entry','検出 · class '+info.format,'ok')
+   show('version',info.id+'  /  Java '+info.java,'ok')
+ }catch{
+   if(id!==serial)return
+   show('entry','展開機能を確認できません','error')
+   show('version','26.4（照合結果より）')
+ }
+}
+ui('pick').onchange=e=>{const file=e.target.files[0];e.target.value='';inspect(file)}
+ui('drop').ondragover=e=>{e.preventDefault();ui('drop').classList.add('over')}
+ui('drop').ondragleave=()=>ui('drop').classList.remove('over')
+ui('drop').ondrop=e=>{e.preventDefault();ui('drop').classList.remove('over');inspect(e.dataTransfer.files[0])}
+async function checkGPU(){
+ const retry=ui('retry')
+ retry.hidden=true;show('graphics','検査中…')
+ let device,buffer,texture
+ try{
+   if(!navigator.gpu)throw Error()
+   const adapter=await navigator.gpu.requestAdapter()
+   if(!adapter)throw Error()
+   device=await adapter.requestDevice()
+   device.pushErrorScope('validation')
+   texture=device.createTexture({size:[4,4],format:'rgba8unorm',usage:GPUTextureUsage.COPY_SRC|GPUTextureUsage.RENDER_ATTACHMENT})
+   buffer=device.createBuffer({size:1024,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+   const command=device.createCommandEncoder()
+   const pass=command.beginRenderPass({colorAttachments:[{view:texture.createView(),loadOp:'clear',storeOp:'store',clearValue:[0,1,1,1]}]})
+   pass.end()
+   command.copyTextureToBuffer({texture},{buffer,bytesPerRow:256},[4,4])
+   device.queue.submit([command.finish()])
+   if(await device.popErrorScope())throw Error()
+   await buffer.mapAsync(GPUMapMode.READ)
+   const a=new Uint8Array(buffer.getMappedRange())
+   for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+     const i=y*256+x*4
+     if(a[i]!==0||a[i+1]!==255||a[i+2]!==255||a[i+3]!==255)throw Error()
+   }
+   buffer.unmap()
+   show('graphics','成功 · 16 / 16 画素','ok')
+ }catch{show('graphics','この端末では未確認','error');retry.hidden=false}
+ finally{buffer?.destroy();texture?.destroy();device?.destroy()}
+}
+ui('retry').onclick=checkGPU
+checkGPU()
+</script></body></html>
